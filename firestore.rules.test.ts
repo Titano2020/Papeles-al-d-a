@@ -1,0 +1,122 @@
+/**
+ * Security Rules Verification Matrix for Papeles al Día.
+ *
+ * Run against Firebase Emulator Suite when installed:
+ *   npm install -D @firebase/rules-unit-testing vitest
+ *   firebase emulators:exec --only firestore "npx vitest run firestore.rules.test.ts"
+ */
+
+export const DIRTY_DOZEN_CASES = [
+  {
+    id: 1,
+    name: 'Shadow Field Injection on Redemption',
+    operation: 'update',
+    path: '/activation_codes/PAD-AAAA-1111',
+    auth: null,
+    payload: {
+      status: 'redeemed',
+      deviceLabel: 'iPhone',
+      isAdmin: true,
+    },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 2,
+    name: 'Unverified Admin Email Spoof',
+    operation: 'list',
+    path: '/client_records',
+    auth: { uid: 'spoof-uid', email: 'cgonzalez.byd@gmail.com', email_verified: false },
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 3,
+    name: 'Anonymous List Scraping of Codes',
+    operation: 'list',
+    path: '/activation_codes',
+    auth: null,
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 4,
+    name: 'Anonymous PII Read',
+    operation: 'get',
+    path: '/client_records/PAD-AAAA-1111',
+    auth: null,
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 5,
+    name: 'Re-activating a Revoked Code',
+    operation: 'update',
+    path: '/activation_codes/PAD-REV0-1111',
+    auth: null,
+    payload: { status: 'redeemed', deviceLabel: 'Android' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 6,
+    name: 'Double Redemption Overwrite',
+    operation: 'update',
+    path: '/activation_codes/PAD-USED-1111',
+    auth: null,
+    payload: { status: 'redeemed', deviceLabel: 'Otro celular' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 7,
+    name: 'Malformed ID Poisoning',
+    operation: 'get',
+    path: `/activation_codes/${'A'.repeat(200)}`,
+    auth: null,
+    payload: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 8,
+    name: 'Forged Timestamp on Redemption',
+    operation: 'update',
+    path: '/activation_codes/PAD-AAAA-1111',
+    auth: null,
+    payload: { status: 'redeemed', deviceLabel: 'iPhone', redeemedAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 9,
+    name: 'Value Poisoning on Device Label',
+    operation: 'update',
+    path: '/activation_codes/PAD-AAAA-1111',
+    auth: null,
+    payload: { status: 'redeemed', deviceLabel: 'X'.repeat(200) },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 10,
+    name: 'OwnerId Spoofing on Create',
+    operation: 'create',
+    path: '/activation_codes/PAD-FAKE-2222',
+    auth: { uid: 'attacker', email: 'attacker@example.com', email_verified: true },
+    payload: { code: 'PAD-FAKE-2222', status: 'available', ownerId: 'admin-uid', deviceLabel: '' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 11,
+    name: 'Self-Assigned Admin Privilege',
+    operation: 'create',
+    path: '/admins/attacker',
+    auth: { uid: 'attacker', email: 'attacker@example.com', email_verified: true },
+    payload: { email: 'attacker@example.com', role: 'admin' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 12,
+    name: 'Orphaned Client Record Without Paired Code',
+    operation: 'create',
+    path: '/client_records/PAD-ZZZZ-9999',
+    auth: { uid: 'admin-uid', email: 'cgonzalez.byd@gmail.com', email_verified: true },
+    payload: { code: 'PAD-ZZZZ-9999', ownerId: 'admin-uid', clientName: 'Test', priceClp: 5000 },
+    expected: 'PERMISSION_DENIED',
+  },
+] as const;

@@ -3,35 +3,51 @@ import {
   CheckCircle2,
   Download,
   HardDrive,
+  KeyRound,
   RotateCcw,
+  ShieldCheck,
   Upload,
 } from 'lucide-react';
 import { AppSettings, BackupPayload, DriverLicense, Vehicle } from '../types';
 import { exportLocalBackup } from '../lib/db';
 import { estimateDataUrlSize } from '../lib/images';
 import { formatBytes } from '../lib/dates';
+import { StoredActivation } from '../lib/licensing';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsViewProps {
   vehicles: Vehicle[];
   license: DriverLicense;
   settings: AppSettings;
+  activation: StoredActivation | null;
+  isAdmin: boolean;
+  adminEmail?: string | null;
   onChangeAlertDays: (days: number) => void;
   onImportBackup: (payload: BackupPayload) => Promise<void>;
   onResetAll: () => Promise<void>;
+  onOpenAdmin: () => void;
+  onAdminLogin: () => Promise<void>;
+  onDeactivateLocal: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   vehicles,
   license,
   settings,
+  activation,
+  isAdmin,
+  adminEmail,
   onChangeAlertDays,
   onImportBackup,
   onResetAll,
+  onOpenAdmin,
+  onAdminLogin,
+  onDeactivateLocal,
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   // Estimate local IndexedDB payload size
   let totalBytes = 0;
@@ -224,6 +240,89 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             onChange={handleImport}
           />
         </div>
+      </section>
+
+      {/* License & Admin access */}
+      <section className="bg-white rounded-2xl border border-[#E2E6EC] p-5 sm:p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#F0F4F9] flex items-center justify-center text-[#0A2E5C] shrink-0">
+            <KeyRound className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-base font-bold text-[#0F172A]">Licencia y administración</h3>
+            {activation ? (
+              <p className="mt-0.5 text-xs text-[#526072]">
+                Código activo en este celular:{' '}
+                <span className="font-mono-plate font-bold text-[#0A2E5C]">
+                  {activation.code}
+                </span>
+              </p>
+            ) : isAdmin ? (
+              <p className="mt-0.5 text-xs text-[#047857] font-medium">
+                Sesión de administrador activa ({adminEmail})
+              </p>
+            ) : (
+              <p className="mt-0.5 text-xs text-[#526072]">Sin código local registrado.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2.5">
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="min-h-[44px] px-4 rounded-xl bg-[#0A2E5C] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#0D3B73] transition-colors"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Abrir panel administrador</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void onAdminLogin()}
+              className="min-h-[44px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-xs sm:text-sm font-semibold text-[#0F172A] inline-flex items-center gap-2 hover:bg-[#F8FAFC] transition-colors"
+            >
+              <ShieldCheck className="w-4 h-4 text-[#0A2E5C]" />
+              <span>Acceso administrador</span>
+            </button>
+          )}
+
+          {activation && !confirmDeactivate && (
+            <button
+              type="button"
+              onClick={() => setConfirmDeactivate(true)}
+              className="min-h-[44px] px-4 rounded-xl border border-[#E2E6EC] bg-white text-xs font-semibold text-[#526072] hover:bg-[#F8FAFC] transition-colors"
+            >
+              Cambiar código
+            </button>
+          )}
+
+          {activation && confirmDeactivate && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeactivate(false)}
+                className="min-h-[40px] px-3 rounded-lg border border-[#CBD5E1] text-xs font-semibold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDeactivate(false);
+                  onDeactivateLocal();
+                }}
+                className="min-h-[40px] px-3 rounded-lg bg-[#0A2E5C] text-white text-xs font-semibold"
+              >
+                Confirmar
+              </button>
+            </div>
+          )}
+        </div>
+        <p className="text-[11px] text-[#64748B]">
+          Cambiar el código no borra los documentos ni las fotos de tus vehículos guardados en este celular.
+        </p>
       </section>
 
       {/* Reset starter data */}

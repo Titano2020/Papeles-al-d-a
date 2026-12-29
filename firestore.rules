@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && ('email_verified' in request.auth.token)
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCodeId(codeId) {
+      return codeId is string
+        && codeId.size() == 13
+        && codeId.matches('^PAD-[A-Z0-9]{4}-[A-Z0-9]{4}$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        (('email' in request.auth.token) && request.auth.token.email == 'cgonzalez.byd@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints (No existing() or diff() inside helpers)
+    function isValidActivationCode(data) {
+      return data.keys().hasAll(['code', 'status', 'ownerId', 'deviceLabel', 'createdAt', 'updatedAt', 'redeemedAt'])
+        && data.keys().hasOnly(['code', 'status', 'ownerId', 'deviceLabel', 'createdAt', 'updatedAt', 'redeemedAt'])
+        && data.code is string && data.code.size() == 13 && data.code.matches('^PAD-[A-Z0-9]{4}-[A-Z0-9]{4}$')
+        && data.status in ['available', 'redeemed', 'revoked']
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.deviceLabel is string && data.deviceLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (data.redeemedAt == null || data.redeemedAt is timestamp);
+    }
+
+    function isValidClientRecord(data) {
+      return data.keys().hasAll(['code', 'ownerId', 'clientName', 'clientContact', 'notes', 'priceClp', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'ownerId', 'clientName', 'clientContact', 'notes', 'priceClp', 'createdAt', 'updatedAt'])
+        && data.code is string && data.code.size() == 13 && data.code.matches('^PAD-[A-Z0-9]{4}-[A-Z0-9]{4}$')
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.clientName is string && data.clientName.size() <= 100
+        && data.clientContact is string && data.clientContact.size() <= 120
+        && data.notes is string && data.notes.size() <= 400
+        && data.priceClp is number && data.priceClp >= 0 && data.priceClp <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Activation Codes (Zero PII — single-document get by exact unguessable code)
+    match /activation_codes/{codeId} {
+      // Exact-code single lookup allows verifying/redeeming without user login; no PII is stored here.
+      allow get: if isValidCodeId(codeId);
+
+      // Listing/enumerating codes is strictly admin-only and scoped to ownerId.
+      allow list: if isAdmin() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAdmin()
+        && isValidCodeId(codeId)
+        && isValidActivationCode(incoming())
+        && incoming().code == codeId
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'available'
+        && incoming().deviceLabel == ''
+        && incoming().redeemedAt == null
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidCodeId(codeId)
+        && isValidActivationCode(incoming())
+        && incoming().code == existing().code
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin lifecycle management (revoke, reactivate, reset)
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deviceLabel', 'updatedAt', 'redeemedAt'])
+          )
+          ||
+          // Tier 2: Single-use public redemption (terminal lock: available -> redeemed only)
+          (
+            existing().status == 'available'
+            && incoming().status == 'redeemed'
+            && incoming().redeemedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deviceLabel', 'updatedAt', 'redeemedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidCodeId(codeId);
+    }
+
+    // 5. Client Records (Strictly Admin-Only PII — isolated from activation_codes)
+    match /client_records/{codeId} {
+      allow get: if isAdmin() && isValidCodeId(codeId);
+      allow list: if isAdmin() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAdmin()
+        && isValidCodeId(codeId)
+        && isValidClientRecord(incoming())
+        && incoming().code == codeId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/activation_codes/$(codeId));
+
+      allow update: if isAdmin()
+        && isValidCodeId(codeId)
+        && isValidClientRecord(incoming())
+        && incoming().code == existing().code
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['clientName', 'clientContact', 'notes', 'priceClp', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidCodeId(codeId);
+    }
+
+    // 6. Admin Registry (Client SDKs cannot self-assign or enumerate admins)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

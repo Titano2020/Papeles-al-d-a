@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   Bell,
   CarFront,
@@ -13,6 +14,7 @@ import {
   Shield,
   ShieldCheck,
   Trash2,
+  Users,
   WifiOff,
   Wrench,
 } from 'lucide-react';
@@ -49,6 +51,16 @@ import { AlertsView } from './components/AlertsView';
 import { LicenseView } from './components/LicenseView';
 import { SettingsView } from './components/SettingsView';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { ActivationGate } from './components/ActivationGate';
+import { AdminPanel } from './components/AdminPanel';
+import { auth, googleProvider } from './lib/firebase';
+import {
+  checkCodeStatus,
+  clearStoredActivation,
+  getStoredActivation,
+  StoredActivation,
+  verifyIsAdmin,
+} from './lib/licensing';
 
 type MainTab = 'documentos' | 'alertas' | 'licencia' | 'respaldo';
 
@@ -90,6 +102,16 @@ export default function App() {
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
   const [deletingVehicle, setDeletingVehicle] = useState(false);
 
+  // Offline-first activation & Firebase Admin state
+  const [activation, setActivation] = useState<StoredActivation | null>(() => getStoredActivation());
+  const [revokedMessage, setRevokedMessage] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+
   useEffect(() => {
     loadInitialState()
       .then((state) => {
@@ -99,6 +121,82 @@ export default function App() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setAuthUser(user);
+      if (user) {
+        try {
+          const allowed = await verifyIsAdmin(user);
+          setIsAdmin(allowed);
+        } catch {
+          setIsAdmin(false);
+        }
+      } else {
+        setIsAdmin(false);
+        setShowAdminPanel(false);
+      }
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, []);
+
+  // Silent background revocation check when online (never blocks offline usage)
+  useEffect(() => {
+    if (!activation || !isOnline) return;
+    let cancelled = false;
+    void checkCodeStatus(activation.code).then((status) => {
+      if (cancelled) return;
+      if (status === 'revoked') {
+        clearStoredActivation();
+        setActivation(null);
+        setRevokedMessage('Tu código fue desactivado por el administrador. Escribe para soporte.');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activation, isOnline]);
+
+  const handleAdminLogin = async () => {
+    setAdminError(null);
+    setAdminLoading(true);
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const allowed = await verifyIsAdmin(cred.user);
+      if (!allowed) {
+        await signOut(auth);
+        setIsAdmin(false);
+        setAdminError('Esta cuenta de Google no tiene permisos de administrador.');
+        return;
+      }
+      setAuthUser(cred.user);
+      setIsAdmin(true);
+      setShowAdminPanel(true);
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/popup-closed-by-user') {
+        setAdminError(null);
+      } else {
+        setAdminError('No se pudo iniciar sesión con Google. Intenta de nuevo.');
+      }
+    } finally {
+      setAdminLoading(false);
+    }
+  };
+
+  const handleAdminSignOut = async () => {
+    await signOut(auth);
+    setAuthUser(null);
+    setIsAdmin(false);
+    setShowAdminPanel(false);
+  };
+
+  const handleDeactivateLocal = () => {
+    clearStoredActivation();
+    setActivation(null);
+    setRevokedMessage(null);
+  };
 
   const activeVehicle = useMemo(() => {
     if (!vehicles.length) return null;
@@ -212,7 +310,7 @@ export default function App() {
     { id: 'respaldo', label: 'Respaldo', icon: HardDrive },
   ];
 
-  if (loading || !license) {
+  if (loading || !license || (!activation && !authReady)) {
     return (
       <div className="min-h-dvh bg-[#F4F5F7] flex items-center justify-center p-6">
         <div className="flex flex-col items-center text-center">
@@ -221,6 +319,31 @@ export default function App() {
           <p className="mt-1 text-sm text-[#526072]">Cargando bóveda local...</p>
         </div>
       </div>
+    );
+  }
+
+  if (showAdminPanel && isAdmin && authUser) {
+    return (
+      <AdminPanel
+        user={authUser}
+        onBackToApp={() => setShowAdminPanel(false)}
+        onSignOut={handleAdminSignOut}
+      />
+    );
+  }
+
+  if (!activation && !isAdmin) {
+    return (
+      <ActivationGate
+        revokedMessage={revokedMessage}
+        onActivated={(nextActivation) => {
+          setRevokedMessage(null);
+          setActivation(nextActivation);
+        }}
+        onAdminLogin={handleAdminLogin}
+        adminLoading={adminLoading}
+        adminError={adminError}
+      />
     );
   }
 
@@ -265,8 +388,20 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Install icon (when not installed) + primary action */}
+          {/* Zone 3: Admin shortcut (if admin), Install icon, and primary action */}
           <div className="flex items-center gap-2 shrink-0">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setShowAdminPanel(true)}
+                className="min-h-[40px] min-w-[40px] px-2.5 rounded-xl border border-[#CBD5E1] bg-white text-[#0A2E5C] hover:bg-[#F0F4F9] inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                aria-label="Abrir panel de administrador"
+                title="Panel Administrador"
+              >
+                <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="hidden lg:inline">Clientes</span>
+              </button>
+            )}
             <PWAInstallButton variant="icon" />
             <button
               type="button"
@@ -729,9 +864,15 @@ export default function App() {
               vehicles={vehicles}
               license={license}
               settings={settings}
+              activation={activation}
+              isAdmin={isAdmin}
+              adminEmail={authUser?.email}
               onChangeAlertDays={handleChangeAlertDays}
               onImportBackup={handleImportBackup}
               onResetAll={handleResetAll}
+              onOpenAdmin={() => setShowAdminPanel(true)}
+              onAdminLogin={handleAdminLogin}
+              onDeactivateLocal={handleDeactivateLocal}
             />
           </div>
         )}
