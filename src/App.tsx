@@ -232,14 +232,14 @@ export default function App() {
     <div className="min-h-dvh bg-[#F4F5F7] text-[#0F172A] flex flex-col">
       {/* Top Bar — 3-zone contract on desktop, compact 56px on mobile */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E6EC] pt-safe">
-        <div className="max-w-6xl mx-auto h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-8">
+        <div className="max-w-6xl mx-auto h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3 md:gap-8">
           {/* Zone 1: Brand mark + single-line wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('documentos')}
-            className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0A2E5C] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0A2E5C] rounded-lg"
+            className="inline-flex items-center gap-2 text-base sm:text-lg font-extrabold tracking-tight text-[#0A2E5C] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0A2E5C] rounded-lg"
           >
-            <AppLogo size={32} />
+            <AppLogo size={30} />
             <span>Papeles al Día</span>
           </button>
 
@@ -265,21 +265,29 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
-          <button
-            type="button"
-            onClick={() => openFiscalizacion('permiso')}
-            disabled={!activeVehicle}
-            className="min-h-[40px] px-4 rounded-xl bg-[#0A2E5C] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[#0D3B73] active:scale-[0.98] disabled:opacity-40 transition-all whitespace-nowrap shrink-0"
-          >
-            <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Fiscalizar</span>
-          </button>
+          {/* Zone 3: Install icon (when not installed) + primary action */}
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton variant="icon" />
+            <button
+              type="button"
+              onClick={() => openFiscalizacion('permiso')}
+              disabled={!activeVehicle}
+              className="min-h-[40px] px-3.5 sm:px-4 rounded-xl bg-[#0A2E5C] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[#0D3B73] active:scale-[0.98] disabled:opacity-40 transition-all whitespace-nowrap shrink-0"
+            >
+              <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Fiscalizar</span>
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12 space-y-5">
+        {activeTab === 'documentos' && (
+          <div className="lg:hidden">
+            <PWAInstallButton variant="banner" />
+          </div>
+        )}
         {activeTab === 'documentos' && (
           <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
             {/* Left column: Vehicle Garage & Active Summary */}
@@ -428,11 +436,6 @@ export default function App() {
                           <span>Eliminar</span>
                         </button>
                       </div>
-                    </div>
-
-                    {/* Prominent mobile install button only if eligible */}
-                    <div className="mt-4 lg:hidden">
-                      <PWAInstallButton compact />
                     </div>
                   </div>
 
