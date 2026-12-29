@@ -86,6 +86,8 @@ function createStarterVehicles(): Vehicle[] {
           extraValue: 'Aprobada · Clase B',
           notes: 'Próxima revisión según dígito 8 (Noviembre).',
           qrValue: 'https://papelesaldia.local/verificar/prt/KPTL48/PRT-CL-9941820',
+          secondaryFolio: 'EMI-CL-9941820',
+          secondaryQrValue: 'https://papelesaldia.local/verificar/emisiones/KPTL48/EMI-CL-9941820',
           updatedAt: now,
         },
         padron: {
@@ -155,6 +157,8 @@ function createStarterVehicles(): Vehicle[] {
           extraValue: 'Aprobada · Clase B',
           notes: 'Dígito 5 — le corresponde Agosto.',
           qrValue: 'https://papelesaldia.local/verificar/prt/GRWX15/PRT-CL-4410293',
+          secondaryFolio: 'EMI-CL-4410293',
+          secondaryQrValue: 'https://papelesaldia.local/verificar/emisiones/GRWX15/EMI-CL-4410293',
           updatedAt: now,
         },
         padron: {
@@ -398,6 +402,8 @@ export function createEmptyVehicleDocs(patente: string, commune: string, vin?: s
       extraLabel: 'Resultado',
       extraValue: 'Aprobada',
       qrValue: clean ? `PRT|${clean}` : 'PRT-SIN-DATOS',
+      secondaryFolio: '',
+      secondaryQrValue: clean ? `EMISIONES|${clean}` : 'EMISIONES-SIN-DATOS',
       updatedAt: now,
     },
     padron: {

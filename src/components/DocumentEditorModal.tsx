@@ -223,6 +223,92 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                 </p>
               )}
             </div>
+          ) : vDoc && vDoc.type === 'prt' ? (
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-[#0F172A]">
+                  Los 2 certificados de la Revisión Técnica
+                </h3>
+                <p className="mt-0.5 text-xs text-[#526072]">
+                  Guarda la foto de ambos certificados por separado para mostrarlos rápido en una fiscalización.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {([
+                  { slot: 'main' as const, label: 'Cert. Revisión Técnica', url: vDoc.imageDataUrl },
+                  {
+                    slot: 'back' as const,
+                    label: 'Cert. Emisiones Contaminantes',
+                    url: vDoc.backImageDataUrl,
+                  },
+                ]).map((item) => (
+                  <div
+                    key={item.slot}
+                    className="rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] p-3 flex flex-col gap-2.5"
+                  >
+                    <span className="text-xs font-semibold text-[#334155] leading-snug">
+                      {item.label}
+                    </span>
+                    {item.url ? (
+                      <div className="relative rounded-lg overflow-hidden bg-white border border-[#E2E6EC]">
+                        <img
+                          src={item.url}
+                          alt={item.label}
+                          className="w-full h-28 object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVDoc({
+                              ...vDoc,
+                              imageDataUrl: item.slot === 'main' ? undefined : vDoc.imageDataUrl,
+                              backImageDataUrl:
+                                item.slot === 'back' ? undefined : vDoc.backImageDataUrl,
+                            })
+                          }
+                          className="absolute top-2 right-2 min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg bg-[#0F172A]/80 text-white hover:bg-[#B91C1C] transition-colors"
+                          aria-label={`Eliminar foto ${item.label}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="h-24 rounded-lg border border-dashed border-[#CBD5E1] flex items-center justify-center text-center px-2 text-xs text-[#64748B]">
+                        Sin foto guardada
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="min-h-[40px] px-2 rounded-lg bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0A2E5C] inline-flex items-center justify-center gap-1 cursor-pointer hover:bg-[#F1F5F9]">
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>Cámara</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          className="sr-only"
+                          onChange={(e) => handleFileChange(e, item.slot)}
+                        />
+                      </label>
+                      <label className="min-h-[40px] px-2 rounded-lg bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] inline-flex items-center justify-center gap-1 cursor-pointer hover:bg-[#F1F5F9]">
+                        <ImagePlus className="w-3.5 h-3.5" />
+                        <span>Galería</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={(e) => handleFileChange(e, item.slot)}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {processingImg && (
+                <p className="text-xs text-[#0A2E5C] font-medium">
+                  Optimizando imagen para guardado local...
+                </p>
+              )}
+            </div>
           ) : (
             vDoc && (
               <div className="space-y-3">
@@ -432,12 +518,51 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
             )
           )}
 
+          {/* Secondary certificate metadata for PRT (Emisiones Contaminantes) */}
+          {!isLicense && vDoc && vDoc.type === 'prt' && (
+            <div className="pt-4 border-t border-[#E2E6EC] space-y-4">
+              <h3 className="text-sm font-bold text-[#0F172A]">
+                Datos Certificado de Emisiones Contaminantes
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1.5">
+                    N° Cert. Emisiones Contaminantes
+                  </label>
+                  <input
+                    type="text"
+                    value={vDoc.secondaryFolio || ''}
+                    onChange={(e) => setVDoc({ ...vDoc, secondaryFolio: e.target.value })}
+                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                    placeholder="Ej: EMI-CL-9941820"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#334155] mb-1.5">
+                    Vencimiento emisiones (opcional)
+                  </label>
+                  <input
+                    type="date"
+                    value={vDoc.secondaryExpiryDate || ''}
+                    onChange={(e) => setVDoc({ ...vDoc, secondaryExpiryDate: e.target.value })}
+                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                  />
+                  <p className="mt-1 text-[11px] text-[#64748B]">
+                    Si coincide con la Revisión Técnica puedes dejarlo vacío.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* QR Code configuration */}
-          <div className="pt-4 border-t border-[#E2E6EC] space-y-3">
+          <div className="pt-4 border-t border-[#E2E6EC] space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <label className="block text-xs font-semibold text-[#334155] mb-1.5">
-                  Código o URL para generar QR offline
+                  {!isLicense && vDoc?.type === 'prt'
+                    ? 'Código o URL QR — Revisión Técnica'
+                    : 'Código o URL para generar QR offline'}
                 </label>
                 <textarea
                   rows={2}
@@ -456,6 +581,28 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
               </div>
               <DocumentQR value={qrPreviewValue} size={76} className="shrink-0 p-2" />
             </div>
+
+            {!isLicense && vDoc?.type === 'prt' && (
+              <div className="flex items-start justify-between gap-4 pt-3 border-t border-[#F1F5F9]">
+                <div className="flex-1 min-w-0">
+                  <label className="block text-xs font-semibold text-[#334155] mb-1.5">
+                    Código o URL QR — Emisiones Contaminantes
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={vDoc.secondaryQrValue || ''}
+                    onChange={(e) => setVDoc({ ...vDoc, secondaryQrValue: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-xs text-[#0F172A] focus:outline-none focus:border-[#0A2E5C] resize-none"
+                    placeholder="Enlace o folio del certificado de gases"
+                  />
+                </div>
+                <DocumentQR
+                  value={vDoc.secondaryQrValue || vDoc.qrValue}
+                  size={76}
+                  className="shrink-0 p-2"
+                />
+              </div>
+            )}
           </div>
 
           <div className="pt-2 flex gap-3 pb-safe">

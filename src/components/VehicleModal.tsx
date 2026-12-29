@@ -308,7 +308,9 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3">
                   <span className="text-xs font-semibold text-[#991B1B]">
-                    Se borrarán los datos locales de {vehicle?.patente}.
+                    ¿Estás seguro de eliminar el vehículo{' '}
+                    <span className="font-mono-plate">{vehicle?.patente}</span> ({vehicle?.brand}{' '}
+                    {vehicle?.model}) y todos sus documentos?
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -316,7 +318,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                       onClick={() => setConfirmDelete(false)}
                       className="min-h-[36px] px-3 rounded-lg bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F172A]"
                     >
-                      No
+                      Cancelar
                     </button>
                     <button
                       type="button"
@@ -324,7 +326,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                       disabled={saving}
                       className="min-h-[36px] px-3 rounded-lg bg-[#B91C1C] text-xs font-semibold text-white hover:bg-[#991B1B]"
                     >
-                      Confirmar
+                      Sí, eliminar
                     </button>
                   </div>
                 </div>

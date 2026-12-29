@@ -12,6 +12,7 @@ import {
   QrCode,
   Shield,
   ShieldCheck,
+  Trash2,
   WifiOff,
   Wrench,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ import {
 } from './lib/db';
 import { evaluateExpiry, formatDateCL, getPrtMonthForPatente } from './lib/dates';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { AppLogo } from './components/AppLogo';
 import { ChileanPlate } from './components/ChileanPlate';
 import { DocumentQR } from './components/DocumentQR';
 import { StatusIndicator } from './components/StatusIndicator';
@@ -85,6 +87,8 @@ export default function App() {
     open: false,
     vehicle: null,
   });
+  const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
+  const [deletingVehicle, setDeletingVehicle] = useState(false);
 
   useEffect(() => {
     loadInitialState()
@@ -105,8 +109,13 @@ export default function App() {
     let count = 0;
     for (const v of vehicles) {
       (['permiso', 'soap', 'prt'] as VehicleDocType[]).forEach((dt) => {
-        const st = evaluateExpiry(v.docs[dt].expiryDate, settings.alertDays, false).status;
+        const doc = v.docs[dt];
+        const st = evaluateExpiry(doc.expiryDate, settings.alertDays, false).status;
         if (st === 'vencido' || st === 'por_vencer') count += 1;
+        if (dt === 'prt' && doc.secondaryExpiryDate && doc.secondaryExpiryDate !== doc.expiryDate) {
+          const st2 = evaluateExpiry(doc.secondaryExpiryDate, settings.alertDays, false).status;
+          if (st2 === 'vencido' || st2 === 'por_vencer') count += 1;
+        }
       });
     }
     if (license) {
@@ -206,7 +215,8 @@ export default function App() {
   if (loading || !license) {
     return (
       <div className="min-h-dvh bg-[#F4F5F7] flex items-center justify-center p-6">
-        <div className="text-center">
+        <div className="flex flex-col items-center text-center">
+          <AppLogo size={64} className="mb-3" />
           <p className="text-lg font-extrabold tracking-tight text-[#0A2E5C]">Papeles al Día</p>
           <p className="mt-1 text-sm text-[#526072]">Cargando bóveda local...</p>
         </div>
@@ -223,13 +233,14 @@ export default function App() {
       {/* Top Bar — 3-zone contract on desktop, compact 56px on mobile */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E6EC] pt-safe">
         <div className="max-w-6xl mx-auto h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-8">
-          {/* Zone 1: Single text wordmark */}
+          {/* Zone 1: Brand mark + single-line wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('documentos')}
-            className="text-lg font-extrabold tracking-tight text-[#0A2E5C] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0A2E5C] rounded"
+            className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0A2E5C] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#0A2E5C] rounded-lg"
           >
-            Papeles al Día
+            <AppLogo size={32} />
+            <span>Papeles al Día</span>
           </button>
 
           {/* Zone 2: Clean single-line text nav links (desktop) */}
@@ -399,14 +410,22 @@ export default function App() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => setVehicleModal({ open: true, vehicle: activeVehicle })}
                           className="min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 hover:bg-[#F8FAFC] transition-colors whitespace-nowrap"
                         >
                           <Edit3 className="w-4 h-4" />
-                          <span>Editar auto</span>
+                          <span>Editar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVehicleToDelete(activeVehicle)}
+                          className="min-h-[44px] px-3.5 rounded-xl border border-[#FECACA] bg-white text-xs font-semibold text-[#B91C1C] inline-flex items-center gap-1.5 hover:bg-[#FEF2F2] transition-colors whitespace-nowrap"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>Eliminar</span>
                         </button>
                       </div>
                     </div>
@@ -474,6 +493,16 @@ export default function App() {
                                   {doc.folio || '—'}
                                 </dd>
                               </div>
+                              {docType === 'prt' && (
+                                <div className="py-2 flex justify-between gap-3">
+                                  <dt className="text-[#526072] shrink-0">
+                                    Cert. Emisiones
+                                  </dt>
+                                  <dd className="font-mono-plate font-medium text-[#0F172A] text-right truncate tabular-nums">
+                                    {doc.secondaryFolio || '—'}
+                                  </dd>
+                                </div>
+                              )}
                               <div className="py-2 flex justify-between gap-3">
                                 <dt className="text-[#526072] shrink-0">
                                   {meta.hasExpiry ? 'Vence' : 'Inscripción'}
@@ -486,29 +515,87 @@ export default function App() {
                               </div>
                             </dl>
 
-                            {doc.imageDataUrl && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setZoomTarget({
-                                    mode: 'image',
-                                    title: meta.title,
-                                    subtitle: activeVehicle.patente,
-                                    imageUrl: doc.imageDataUrl,
-                                  })
-                                }
-                                className="w-full relative rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC]"
-                              >
-                                <img
-                                  src={doc.imageDataUrl}
-                                  alt={meta.title}
-                                  className="w-full h-28 object-cover"
-                                />
-                                <span className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-semibold inline-flex items-center gap-1">
-                                  <Maximize2 className="w-3 h-3" />
-                                  Ver foto
-                                </span>
-                              </button>
+                            {docType === 'prt' ? (
+                              <div className="space-y-2">
+                                <p className="text-[11px] font-medium text-[#526072]">
+                                  Incluye 2 certificados: Revisión Técnica y Emisiones Contaminantes
+                                </p>
+                                {(doc.imageDataUrl || doc.backImageDataUrl) && (
+                                  <div className="grid grid-cols-2 gap-2">
+                                    {doc.imageDataUrl && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setZoomTarget({
+                                            mode: 'image',
+                                            title: 'Certificado de Revisión Técnica',
+                                            subtitle: `${activeVehicle.patente} · ${doc.folio || 'PRT'}`,
+                                            imageUrl: doc.imageDataUrl,
+                                          })
+                                        }
+                                        className="relative rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC]"
+                                      >
+                                        <img
+                                          src={doc.imageDataUrl}
+                                          alt="Certificado de Revisión Técnica"
+                                          className="w-full h-24 object-cover"
+                                        />
+                                        <span className="absolute bottom-1.5 left-1.5 right-1.5 px-2 py-0.5 rounded bg-[#0F172A]/80 text-white text-[10px] font-semibold truncate text-center">
+                                          Revisión
+                                        </span>
+                                      </button>
+                                    )}
+                                    {doc.backImageDataUrl && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setZoomTarget({
+                                            mode: 'image',
+                                            title: 'Certificado de Emisiones Contaminantes',
+                                            subtitle: `${activeVehicle.patente} · ${doc.secondaryFolio || 'Gases'}`,
+                                            imageUrl: doc.backImageDataUrl,
+                                          })
+                                        }
+                                        className="relative rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC]"
+                                      >
+                                        <img
+                                          src={doc.backImageDataUrl}
+                                          alt="Certificado de Emisiones Contaminantes"
+                                          className="w-full h-24 object-cover"
+                                        />
+                                        <span className="absolute bottom-1.5 left-1.5 right-1.5 px-2 py-0.5 rounded bg-[#0F172A]/80 text-white text-[10px] font-semibold truncate text-center">
+                                          Emisiones
+                                        </span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              doc.imageDataUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setZoomTarget({
+                                      mode: 'image',
+                                      title: meta.title,
+                                      subtitle: activeVehicle.patente,
+                                      imageUrl: doc.imageDataUrl,
+                                    })
+                                  }
+                                  className="w-full relative rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC]"
+                                >
+                                  <img
+                                    src={doc.imageDataUrl}
+                                    alt={meta.title}
+                                    className="w-full h-28 object-cover"
+                                  />
+                                  <span className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-semibold inline-flex items-center gap-1">
+                                    <Maximize2 className="w-3 h-3" />
+                                    Ver foto
+                                  </span>
+                                </button>
+                              )
                             )}
                           </div>
 
@@ -529,7 +616,7 @@ export default function App() {
                               className="min-h-[42px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] inline-flex items-center justify-center gap-1.5 hover:bg-[#F8FAFC] transition-colors whitespace-nowrap"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
-                              <span>{doc.imageDataUrl ? 'Editar' : 'Subir foto'}</span>
+                              <span>Editar / Cambiar</span>
                             </button>
                           </div>
                         </article>
@@ -580,6 +667,27 @@ export default function App() {
                     </button>
                   </div>
                 </>
+              )}
+              {!activeVehicle && (
+                <div className="bg-white rounded-2xl border border-[#E2E6EC] p-8 sm:p-10 text-center space-y-4">
+                  <CarFront className="w-10 h-10 text-[#94A3B8] mx-auto" aria-hidden="true" />
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-bold text-[#0F172A]">
+                      No tienes vehículos guardados
+                    </h2>
+                    <p className="text-sm text-[#526072]">
+                      Agrega tu primer vehículo para guardar su Permiso de Circulación, SOAP, Revisión Técnica y Padrón en este dispositivo.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setVehicleModal({ open: true, vehicle: null })}
+                    className="min-h-[48px] px-5 rounded-xl bg-[#0A2E5C] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#0D3B73] transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Agregar vehículo</span>
+                  </button>
+                </div>
               )}
             </section>
           </div>
@@ -706,11 +814,72 @@ export default function App() {
       {vehicleModal.open && (
         <VehicleModal
           vehicle={vehicleModal.vehicle}
-          canDelete={vehicles.length > 1}
+          canDelete={true}
           onSave={handleSaveVehicle}
           onDelete={handleDeleteVehicle}
           onClose={() => setVehicleModal({ open: false, vehicle: null })}
         />
+      )}
+
+      {vehicleToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
+          onClick={() => !deletingVehicle && setVehicleToDelete(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-vehicle-title"
+        >
+          <div
+            className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-6 pb-safe shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1.5 bg-[#CBD5E1] rounded-full mx-auto sm:hidden" />
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#B91C1C] flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  id="delete-vehicle-title"
+                  className="text-base sm:text-lg font-bold text-[#0F172A] leading-snug"
+                >
+                  ¿Estás seguro de eliminar el vehículo{' '}
+                  <span className="font-mono-plate">{vehicleToDelete.patente}</span>?
+                </h2>
+                <p className="mt-1 text-sm text-[#526072]">
+                  {vehicleToDelete.brand} {vehicleToDelete.model} ({vehicleToDelete.year}). Se eliminarán de este celular todos sus documentos y fotos (Permiso, SOAP, Revisión Técnica y Padrón). Tu Licencia de Conducir se conservará.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-2 flex gap-3">
+              <button
+                type="button"
+                disabled={deletingVehicle}
+                onClick={() => setVehicleToDelete(null)}
+                className="flex-1 min-h-[48px] rounded-xl border border-[#CBD5E1] bg-white text-sm font-semibold text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-50 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deletingVehicle}
+                onClick={async () => {
+                  setDeletingVehicle(true);
+                  try {
+                    await handleDeleteVehicle(vehicleToDelete.id);
+                    setVehicleToDelete(null);
+                  } finally {
+                    setDeletingVehicle(false);
+                  }
+                }}
+                className="flex-1 min-h-[48px] rounded-xl bg-[#B91C1C] text-sm font-semibold text-white hover:bg-[#991B1B] disabled:opacity-50 transition-colors"
+              >
+                {deletingVehicle ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

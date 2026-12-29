@@ -52,13 +52,24 @@ export const AlertsView: React.FC<AlertsViewProps> = ({
       const doc = v.docs[dt];
       items.push({
         id: `${v.id}-${dt}`,
-        title: DOC_META[dt].title,
+        title: dt === 'prt' ? 'Certificado de Revisión Técnica' : DOC_META[dt].title,
         ownerLabel: `${v.patente} · ${v.brand} ${v.model}`,
         expiryDate: doc.expiryDate,
         info: evaluateExpiry(doc.expiryDate, alertDays, false),
         vehicleId: v.id,
         docType: dt,
       });
+      if (dt === 'prt' && doc.secondaryExpiryDate && doc.secondaryExpiryDate !== doc.expiryDate) {
+        items.push({
+          id: `${v.id}-prt-emisiones`,
+          title: 'Certificado de Emisiones Contaminantes',
+          ownerLabel: `${v.patente} · ${v.brand} ${v.model}`,
+          expiryDate: doc.secondaryExpiryDate,
+          info: evaluateExpiry(doc.secondaryExpiryDate, alertDays, false),
+          vehicleId: v.id,
+          docType: 'prt',
+        });
+      }
     });
   }
 

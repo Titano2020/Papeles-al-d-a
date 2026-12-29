@@ -22,8 +22,12 @@ export interface VehicleDoc {
   qrValue: string;
   /** Compressed base64 dataURL saved locally in IndexedDB */
   imageDataUrl?: string;
-  /** Optional second page/back photo */
+  /** Optional second page/back photo (for PRT: Certificado de Emisiones Contaminantes) */
   backImageDataUrl?: string;
+  /** Optional secondary certificate metadata (for PRT: Certificado de Emisiones Contaminantes) */
+  secondaryFolio?: string;
+  secondaryQrValue?: string;
+  secondaryExpiryDate?: string;
   updatedAt: string;
 }
 
@@ -117,9 +121,9 @@ export const DOC_META: Record<
   prt: {
     title: 'Revisión Técnica',
     shortTitle: 'PRT',
-    subtitle: 'Certificado PRT y emisión de gases',
+    subtitle: 'Certificado de Revisión Técnica y Emisiones Contaminantes',
     issuerLabel: 'Planta Revisora (PRT)',
-    folioLabel: 'N° Certificado',
+    folioLabel: 'N° Cert. Revisión Técnica',
     extraLabel: 'Resultado / Clase',
     hasExpiry: true,
   },

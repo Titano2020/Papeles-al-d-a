@@ -16,6 +16,7 @@ import {
   Vehicle,
 } from '../types';
 import { evaluateExpiry, formatDateCL } from '../lib/dates';
+import { AppLogo } from './AppLogo';
 import { ChileanPlate } from './ChileanPlate';
 import { DocumentQR } from './DocumentQR';
 import { StatusIndicator } from './StatusIndicator';
@@ -51,6 +52,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
   const [activeTab, setActiveTab] = useState<FiscalDocType>(initialDoc);
   const [highBrightness, setHighBrightness] = useState(true);
   const [licenseSide, setLicenseSide] = useState<'front' | 'back'>('front');
+  const [prtPart, setPrtPart] = useState<'tecnica' | 'emisiones'>('tecnica');
   const [zoomTarget, setZoomTarget] = useState<ZoomTarget | null>(null);
   const [wakeActive, setWakeActive] = useState(false);
 
@@ -82,14 +84,40 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
   }, []);
 
   const isLicense = activeTab === 'licencia';
+  const isPrt = activeTab === 'prt';
+  const isEmissions = isPrt && prtPart === 'emisiones';
   const currentDoc = !isLicense ? activeVehicle.docs[activeTab] : null;
+  const displayTitle = isLicense
+    ? 'Licencia de Conducir'
+    : isPrt
+      ? isEmissions
+        ? 'Certificado de Emisiones Contaminantes'
+        : 'Certificado de Revisión Técnica'
+      : DOC_META[activeTab].title;
+  const displayFolio = currentDoc
+    ? isEmissions
+      ? currentDoc.secondaryFolio || currentDoc.folio
+      : currentDoc.folio
+    : '';
+  const displayExpiryDate = isLicense
+    ? license.expiryDate
+    : isEmissions
+      ? currentDoc?.secondaryExpiryDate || currentDoc?.expiryDate
+      : currentDoc?.expiryDate;
+  const displayQrValue = isLicense
+    ? license.qrValue
+    : isEmissions
+      ? currentDoc?.secondaryQrValue || currentDoc?.qrValue || ''
+      : currentDoc?.qrValue || '';
+  const displayPhotoUrl = !isLicense && currentDoc
+    ? isEmissions
+      ? currentDoc.backImageDataUrl
+      : currentDoc.imageDataUrl
+    : undefined;
+
   const expiryInfo = isLicense
-    ? evaluateExpiry(license.expiryDate, alertDays, false)
-    : evaluateExpiry(
-        currentDoc?.expiryDate,
-        alertDays,
-        activeTab === 'padron'
-      );
+    ? evaluateExpiry(displayExpiryDate, alertDays, false)
+    : evaluateExpiry(displayExpiryDate, alertDays, activeTab === 'padron');
 
   const openQRZoom = () => {
     if (isLicense) {
@@ -102,9 +130,9 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
     } else if (currentDoc) {
       setZoomTarget({
         mode: 'qr',
-        title: DOC_META[activeTab].title,
-        subtitle: `${activeVehicle.patente} · ${currentDoc.folio || activeVehicle.ownerRut}`,
-        qrValue: currentDoc.qrValue,
+        title: displayTitle,
+        subtitle: `${activeVehicle.patente} · ${displayFolio || activeVehicle.ownerRut}`,
+        qrValue: displayQrValue,
       });
     }
   };
@@ -112,7 +140,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
   const openImageZoom = (url: string, subtitle?: string) => {
     setZoomTarget({
       mode: 'image',
-      title: isLicense ? 'Licencia de Conducir' : DOC_META[activeTab].title,
+      title: displayTitle,
       subtitle: subtitle || activeVehicle.patente,
       imageUrl: url,
     });
@@ -137,6 +165,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
           >
             <X className="w-5 h-5" />
           </button>
+          <AppLogo size={32} />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-[#526072] leading-tight">
               Modo Fiscalización
@@ -192,7 +221,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E2E6EC]">
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A]">
-                {isLicense ? 'Licencia de Conducir' : DOC_META[activeTab].title}
+                {displayTitle}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#475569]">
                 <span>{isLicense ? license.holderName : activeVehicle.ownerName}</span>
@@ -209,11 +238,39 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
             {!isLicense && <ChileanPlate patente={activeVehicle.patente} size="md" />}
           </div>
 
+          {/* 2-certificate switcher for Revisión Técnica */}
+          {isPrt && (
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F1F5F9]">
+              <button
+                type="button"
+                onClick={() => setPrtPart('tecnica')}
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-bold transition-colors ${
+                  prtPart === 'tecnica'
+                    ? 'bg-white text-[#0A2E5C] shadow-xs'
+                    : 'text-[#526072] hover:text-[#0F172A]'
+                }`}
+              >
+                Revisión Técnica
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrtPart('emisiones')}
+                className={`min-h-[44px] px-3 rounded-lg text-xs font-bold transition-colors ${
+                  prtPart === 'emisiones'
+                    ? 'bg-white text-[#0A2E5C] shadow-xs'
+                    : 'text-[#526072] hover:text-[#0F172A]'
+                }`}
+              >
+                Emisiones Contaminantes
+              </button>
+            </div>
+          )}
+
           {/* Primary QR + Quick Zoom Block */}
           <section className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-6 items-center">
             <div className="flex flex-col items-center">
               <DocumentQR
-                value={isLicense ? license.qrValue : currentDoc?.qrValue || ''}
+                value={displayQrValue}
                 size={184}
                 label="Zoom QR pantalla completa"
                 onZoom={openQRZoom}
@@ -256,9 +313,13 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                         </dd>
                       </div>
                       <div className="py-3 flex justify-between gap-4 text-sm">
-                        <dt className="text-[#526072]">{DOC_META[activeTab].folioLabel}</dt>
+                        <dt className="text-[#526072]">
+                          {isEmissions
+                            ? 'N° Cert. Emisiones'
+                            : DOC_META[activeTab].folioLabel}
+                        </dt>
                         <dd className="font-mono-plate font-semibold text-[#0F172A] text-right tabular-nums">
-                          {currentDoc.folio || '—'}
+                          {displayFolio || '—'}
                         </dd>
                       </div>
                       <div className="py-3 flex justify-between gap-4 text-sm">
@@ -267,7 +328,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                         </dt>
                         <dd className="font-mono-plate font-bold text-[#0F172A] text-right tabular-nums">
                           {DOC_META[activeTab].hasExpiry
-                            ? formatDateCL(currentDoc.expiryDate)
+                            ? formatDateCL(displayExpiryDate)
                             : formatDateCL(currentDoc.issueDate)}
                         </dd>
                       </div>
@@ -361,30 +422,40 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                   );
                 })()}
               </div>
+            ) : displayPhotoUrl ? (
+              <div className="space-y-3">
+                <h2 className="text-sm font-bold text-[#0F172A]">Documento escaneado</h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openImageZoom(
+                      displayPhotoUrl,
+                      `${activeVehicle.patente} · ${displayFolio || displayTitle}`
+                    )
+                  }
+                  className="w-full overflow-hidden rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] relative group focus-visible:outline-2 focus-visible:outline-[#0A2E5C]"
+                >
+                  <img
+                    src={displayPhotoUrl}
+                    alt={displayTitle}
+                    className="w-full max-h-[420px] object-contain mx-auto"
+                  />
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A]/85 text-white text-xs font-semibold">
+                    <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    Ampliar
+                  </span>
+                </button>
+              </div>
             ) : (
-              currentDoc?.imageDataUrl && (
-                <div className="space-y-3">
-                  <h2 className="text-sm font-bold text-[#0F172A]">Documento escaneado</h2>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openImageZoom(
-                        currentDoc.imageDataUrl!,
-                        `${activeVehicle.patente} · ${currentDoc.folio || DOC_META[activeTab].shortTitle}`
-                      )
-                    }
-                    className="w-full overflow-hidden rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] relative group focus-visible:outline-2 focus-visible:outline-[#0A2E5C]"
-                  >
-                    <img
-                      src={currentDoc.imageDataUrl}
-                      alt={DOC_META[activeTab].title}
-                      className="w-full max-h-[420px] object-contain mx-auto"
-                    />
-                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A]/85 text-white text-xs font-semibold">
-                      <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      Ampliar
-                    </span>
-                  </button>
+              isPrt && (
+                <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm text-[#526072]">
+                  Aún no has adjuntado la foto del{' '}
+                  <strong>
+                    {isEmissions
+                      ? 'Certificado de Emisiones Contaminantes'
+                      : 'Certificado de Revisión Técnica'}
+                  </strong>
+                  .
                 </div>
               )
             )}
