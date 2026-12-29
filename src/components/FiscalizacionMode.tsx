@@ -1,0 +1,435 @@
+import React, { useEffect, useState } from 'react';
+import {
+  CarFront,
+  CreditCard,
+  FileCheck2,
+  Maximize2,
+  ShieldCheck,
+  Sun,
+  Wrench,
+  X,
+} from 'lucide-react';
+import {
+  DOC_META,
+  DriverLicense,
+  FiscalDocType,
+  Vehicle,
+} from '../types';
+import { evaluateExpiry, formatDateCL } from '../lib/dates';
+import { ChileanPlate } from './ChileanPlate';
+import { DocumentQR } from './DocumentQR';
+import { StatusIndicator } from './StatusIndicator';
+import { QRZoomModal, ZoomTarget } from './QRZoomModal';
+
+interface FiscalizacionModeProps {
+  vehicles: Vehicle[];
+  activeVehicle: Vehicle;
+  license: DriverLicense;
+  alertDays: number;
+  initialDoc?: FiscalDocType;
+  onSelectVehicle: (id: string) => void;
+  onClose: () => void;
+}
+
+const FISCAL_TABS: Array<{ id: FiscalDocType; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: 'permiso', label: 'Permiso', icon: FileCheck2 },
+  { id: 'soap', label: 'SOAP', icon: ShieldCheck },
+  { id: 'prt', label: 'PRT', icon: Wrench },
+  { id: 'padron', label: 'Padrón', icon: CarFront },
+  { id: 'licencia', label: 'Licencia', icon: CreditCard },
+];
+
+export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
+  vehicles,
+  activeVehicle,
+  license,
+  alertDays,
+  initialDoc = 'permiso',
+  onSelectVehicle,
+  onClose,
+}) => {
+  const [activeTab, setActiveTab] = useState<FiscalDocType>(initialDoc);
+  const [highBrightness, setHighBrightness] = useState(true);
+  const [licenseSide, setLicenseSide] = useState<'front' | 'back'>('front');
+  const [zoomTarget, setZoomTarget] = useState<ZoomTarget | null>(null);
+  const [wakeActive, setWakeActive] = useState(false);
+
+  // Attempt to keep screen awake during traffic stop inspection
+  useEffect(() => {
+    let sentinel: { release: () => Promise<void> } | null = null;
+    const nav = navigator as unknown as {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (nav.wakeLock) {
+      nav.wakeLock
+        .request('screen')
+        .then((s) => {
+          sentinel = s;
+          setWakeActive(true);
+        })
+        .catch(() => setWakeActive(false));
+    }
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      if (sentinel) {
+        sentinel.release().catch(() => undefined);
+      }
+    };
+  }, []);
+
+  const isLicense = activeTab === 'licencia';
+  const currentDoc = !isLicense ? activeVehicle.docs[activeTab] : null;
+  const expiryInfo = isLicense
+    ? evaluateExpiry(license.expiryDate, alertDays, false)
+    : evaluateExpiry(
+        currentDoc?.expiryDate,
+        alertDays,
+        activeTab === 'padron'
+      );
+
+  const openQRZoom = () => {
+    if (isLicense) {
+      setZoomTarget({
+        mode: 'qr',
+        title: 'Licencia de Conducir',
+        subtitle: `${license.rut} · ${license.classes}`,
+        qrValue: license.qrValue,
+      });
+    } else if (currentDoc) {
+      setZoomTarget({
+        mode: 'qr',
+        title: DOC_META[activeTab].title,
+        subtitle: `${activeVehicle.patente} · ${currentDoc.folio || activeVehicle.ownerRut}`,
+        qrValue: currentDoc.qrValue,
+      });
+    }
+  };
+
+  const openImageZoom = (url: string, subtitle?: string) => {
+    setZoomTarget({
+      mode: 'image',
+      title: isLicense ? 'Licencia de Conducir' : DOC_META[activeTab].title,
+      subtitle: subtitle || activeVehicle.patente,
+      imageUrl: url,
+    });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-white text-[#0F172A] fiscalizacion-surface"
+      style={{ '--fiscal-brightness': highBrightness ? 1.06 : 1 } as React.CSSProperties}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Modo Fiscalización"
+    >
+      {/* Clean single-row header — zero clutter */}
+      <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#0F172A]/12 bg-white pt-safe shrink-0">
+        <div className="min-w-0 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0"
+            aria-label="Salir de Fiscalización"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-[#526072] leading-tight">
+              Modo Fiscalización
+            </p>
+            <p className="text-sm font-bold text-[#0F172A] truncate leading-tight">
+              {activeVehicle.brand} {activeVehicle.model}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setHighBrightness((v) => !v)}
+          className={`min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            highBrightness
+              ? 'border-[#0A2E5C] bg-[#0A2E5C] text-white'
+              : 'border-[#CBD5E1] bg-white text-[#0F172A]'
+          }`}
+          aria-pressed={highBrightness}
+        >
+          <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Brillo</span>
+        </button>
+      </header>
+
+      {/* Optional compact multi-vehicle switcher */}
+      {vehicles.length > 1 && (
+        <div className="flex items-center gap-2 px-4 py-2 bg-[#F8FAFC] border-b border-[#E2E6EC] overflow-x-auto shrink-0">
+          {vehicles.map((v) => {
+            const active = v.id === activeVehicle.id;
+            return (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => onSelectVehicle(v.id)}
+                className={`min-h-[40px] px-3 rounded-lg font-mono-plate text-xs font-bold whitespace-nowrap shrink-0 transition-colors border ${
+                  active
+                    ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                    : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#0F172A]'
+                }`}
+              >
+                {v.patente}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Main clean daylight document showcase */}
+      <main className="flex-1 overflow-y-auto px-4 py-5 sm:py-8">
+        <div className="max-w-2xl mx-auto flex flex-col gap-6">
+          {/* Vehicle / Holder Anchor */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E2E6EC]">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A]">
+                {isLicense ? 'Licencia de Conducir' : DOC_META[activeTab].title}
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#475569]">
+                <span>{isLicense ? license.holderName : activeVehicle.ownerName}</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono-plate tabular-nums">
+                  {isLicense ? license.rut : activeVehicle.ownerRut}
+                </span>
+              </div>
+              <div className="mt-2.5">
+                <StatusIndicator info={expiryInfo} />
+              </div>
+            </div>
+
+            {!isLicense && <ChileanPlate patente={activeVehicle.patente} size="md" />}
+          </div>
+
+          {/* Primary QR + Quick Zoom Block */}
+          <section className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-6 items-center">
+            <div className="flex flex-col items-center">
+              <DocumentQR
+                value={isLicense ? license.qrValue : currentDoc?.qrValue || ''}
+                size={184}
+                label="Zoom QR pantalla completa"
+                onZoom={openQRZoom}
+                className="border-2 border-[#0F172A]/15 p-4"
+              />
+            </div>
+
+            <div className="space-y-4">
+              <dl className="divide-y divide-[#E2E6EC] border-y border-[#E2E6EC]">
+                {isLicense ? (
+                  <>
+                    <div className="py-3 flex justify-between gap-4 text-sm">
+                      <dt className="text-[#526072]">Clases</dt>
+                      <dd className="font-semibold text-[#0F172A] text-right">{license.classes}</dd>
+                    </div>
+                    <div className="py-3 flex justify-between gap-4 text-sm">
+                      <dt className="text-[#526072]">Municipalidad</dt>
+                      <dd className="font-semibold text-[#0F172A] text-right">{license.municipality}</dd>
+                    </div>
+                    <div className="py-3 flex justify-between gap-4 text-sm">
+                      <dt className="text-[#526072]">Control / Vence</dt>
+                      <dd className="font-mono-plate font-bold text-[#0F172A] text-right tabular-nums">
+                        {formatDateCL(license.expiryDate)}
+                      </dd>
+                    </div>
+                    <div className="py-3 flex justify-between gap-4 text-sm">
+                      <dt className="text-[#526072]">Restricciones</dt>
+                      <dd className="font-medium text-[#0F172A] text-right">
+                        {license.restrictions || 'Sin restricciones'}
+                      </dd>
+                    </div>
+                  </>
+                ) : (
+                  currentDoc && (
+                    <>
+                      <div className="py-3 flex justify-between gap-4 text-sm">
+                        <dt className="text-[#526072]">{DOC_META[activeTab].issuerLabel}</dt>
+                        <dd className="font-semibold text-[#0F172A] text-right">
+                          {currentDoc.issuer || 'No registrado'}
+                        </dd>
+                      </div>
+                      <div className="py-3 flex justify-between gap-4 text-sm">
+                        <dt className="text-[#526072]">{DOC_META[activeTab].folioLabel}</dt>
+                        <dd className="font-mono-plate font-semibold text-[#0F172A] text-right tabular-nums">
+                          {currentDoc.folio || '—'}
+                        </dd>
+                      </div>
+                      <div className="py-3 flex justify-between gap-4 text-sm">
+                        <dt className="text-[#526072]">
+                          {DOC_META[activeTab].hasExpiry ? 'Vencimiento' : 'Fecha inscripción'}
+                        </dt>
+                        <dd className="font-mono-plate font-bold text-[#0F172A] text-right tabular-nums">
+                          {DOC_META[activeTab].hasExpiry
+                            ? formatDateCL(currentDoc.expiryDate)
+                            : formatDateCL(currentDoc.issueDate)}
+                        </dd>
+                      </div>
+                      {currentDoc.extraValue && (
+                        <div className="py-3 flex justify-between gap-4 text-sm">
+                          <dt className="text-[#526072]">
+                            {currentDoc.extraLabel || DOC_META[activeTab].extraLabel}
+                          </dt>
+                          <dd className="font-medium text-[#0F172A] text-right">
+                            {currentDoc.extraValue}
+                          </dd>
+                        </div>
+                      )}
+                    </>
+                  )
+                )}
+              </dl>
+
+              <button
+                type="button"
+                onClick={openQRZoom}
+                className="w-full min-h-[48px] px-4 rounded-xl bg-[#0F172A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1E293B] active:scale-[0.99] transition-all"
+              >
+                <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                <span>Mostrar QR en pantalla completa</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Attached backup photo (tappable to zoom) */}
+          <section className="pt-2">
+            {isLicense ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-sm font-bold text-[#0F172A]">Foto de respaldo</h2>
+                  <div className="inline-flex p-0.5 rounded-lg bg-[#F1F5F9]">
+                    <button
+                      type="button"
+                      onClick={() => setLicenseSide('front')}
+                      className={`min-h-[36px] px-3 text-xs font-semibold rounded-md transition-colors ${
+                        licenseSide === 'front' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#526072]'
+                      }`}
+                    >
+                      Frontal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLicenseSide('back')}
+                      className={`min-h-[36px] px-3 text-xs font-semibold rounded-md transition-colors ${
+                        licenseSide === 'back' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#526072]'
+                      }`}
+                    >
+                      Reverso
+                    </button>
+                  </div>
+                </div>
+
+                {(() => {
+                  const img =
+                    licenseSide === 'front'
+                      ? license.frontImageDataUrl
+                      : license.backImageDataUrl;
+                  if (!img) {
+                    return (
+                      <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm text-[#526072]">
+                        Aún no has adjuntado la foto {licenseSide === 'front' ? 'frontal' : 'reverso'} de tu licencia.
+                      </div>
+                    );
+                  }
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openImageZoom(
+                          img,
+                          `Licencia · ${licenseSide === 'front' ? 'Frontal' : 'Reverso'}`
+                        )
+                      }
+                      className="w-full overflow-hidden rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] relative group focus-visible:outline-2 focus-visible:outline-[#0A2E5C]"
+                    >
+                      <img
+                        src={img}
+                        alt={`Licencia de conducir ${licenseSide === 'front' ? 'frontal' : 'reverso'}`}
+                        className="w-full max-h-[360px] object-contain mx-auto"
+                      />
+                      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A]/85 text-white text-xs font-semibold">
+                        <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        Ampliar
+                      </span>
+                    </button>
+                  );
+                })()}
+              </div>
+            ) : (
+              currentDoc?.imageDataUrl && (
+                <div className="space-y-3">
+                  <h2 className="text-sm font-bold text-[#0F172A]">Documento escaneado</h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openImageZoom(
+                        currentDoc.imageDataUrl!,
+                        `${activeVehicle.patente} · ${currentDoc.folio || DOC_META[activeTab].shortTitle}`
+                      )
+                    }
+                    className="w-full overflow-hidden rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] relative group focus-visible:outline-2 focus-visible:outline-[#0A2E5C]"
+                  >
+                    <img
+                      src={currentDoc.imageDataUrl}
+                      alt={DOC_META[activeTab].title}
+                      className="w-full max-h-[420px] object-contain mx-auto"
+                    />
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A]/85 text-white text-xs font-semibold">
+                      <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Ampliar
+                    </span>
+                  </button>
+                </div>
+              )
+            )}
+          </section>
+
+          {wakeActive && (
+            <p className="text-center text-[11px] text-[#64748B]">
+              Pantalla activa durante la fiscalización
+            </p>
+          )}
+        </div>
+      </main>
+
+      {/* Bottom 5-document thumb switcher */}
+      <nav
+        className="border-t border-[#0F172A]/12 bg-white pb-safe shrink-0"
+        aria-label="Cambiar documento en fiscalización"
+      >
+        <div className="max-w-2xl mx-auto grid grid-cols-5">
+          {FISCAL_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = tab.id === activeTab;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[60px] flex flex-col items-center justify-center gap-1 px-1 transition-colors ${
+                  active
+                    ? 'text-[#0A2E5C] bg-[#F1F5F9]'
+                    : 'text-[#64748B] hover:text-[#0F172A]'
+                }`}
+              >
+                <Icon className="w-5 h-5" aria-hidden="true" />
+                <span className="text-[11px] font-semibold tracking-tight whitespace-nowrap">
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Nested fullscreen zoom */}
+      <QRZoomModal target={zoomTarget} onClose={() => setZoomTarget(null)} />
+    </div>
+  );
+};
