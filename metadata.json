@@ -2,5 +2,7 @@
   "name": "Papeles al Día",
   "description": "Billetera móvil offline para guardar localmente los documentos vehiculares de Chile: Permiso de Circulación, SOAP, Revisión Técnica, Padrón y Licencia de Conducir.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
