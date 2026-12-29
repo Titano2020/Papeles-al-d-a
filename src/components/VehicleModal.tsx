@@ -123,57 +123,86 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     }
   };
 
+  const handleFocusCapture = (e: React.FocusEvent<HTMLFormElement>) => {
+    const target = e.target;
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLSelectElement ||
+      target instanceof HTMLTextAreaElement
+    ) {
+      window.setTimeout(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 220);
+    }
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-white sm:bg-black/50 sm:backdrop-blur-sm p-0 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="w-full sm:max-w-lg max-h-[92dvh] flex flex-col bg-white rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden"
+        className="w-full h-full sm:h-auto sm:max-w-lg sm:max-h-[90dvh] flex flex-col bg-white sm:rounded-2xl sm:shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1.5 bg-[#CBD5E1] rounded-full mx-auto mt-3 sm:hidden shrink-0" />
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3.5 border-b border-[#E2E6EC] bg-white pt-safe shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[#526072] hover:bg-[#F1F5F9] shrink-0"
+              aria-label="Cerrar"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-base sm:text-lg font-bold text-[#0F172A] truncate">
+              {isEditing ? 'Editar vehículo' : 'Agregar vehículo'}
+            </h2>
+          </div>
 
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#E2E6EC] shrink-0">
-          <h2 className="text-lg font-bold text-[#0F172A]">
-            {isEditing ? 'Editar vehículo' : 'Agregar vehículo'}
-          </h2>
           <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[#526072] hover:bg-[#F1F5F9]"
-            aria-label="Cerrar"
+            type="submit"
+            form="vehicle-form"
+            disabled={saving}
+            className="min-h-[40px] px-4 rounded-xl bg-[#0A2E5C] text-sm font-semibold text-white hover:bg-[#0D3B73] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
           >
-            <X className="w-5 h-5" />
+            {saving ? 'Guardando...' : 'Guardar'}
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        <form
+          id="vehicle-form"
+          onSubmit={handleSubmit}
+          onFocusCapture={handleFocusCapture}
+          className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5 space-y-5 pb-44 sm:pb-6"
+        >
           {error && (
             <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-sm text-[#B91C1C]">
               {error}
             </div>
           )}
 
-          {/* Live Chilean Plate Preview */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#F8FAFC] border border-[#E2E6EC] rounded-xl p-4">
-            <div className="flex-1">
+          {/* Compact side-by-side Chilean Plate row */}
+          <div className="flex items-end justify-between gap-3 bg-[#F8FAFC] border border-[#E2E6EC] rounded-xl p-3.5">
+            <div className="flex-1 min-w-0">
               <label className="block text-xs font-semibold text-[#334155] mb-1.5">
                 Patente (PPU)
               </label>
               <input
                 type="text"
+                enterKeyHint="next"
+                autoCapitalize="characters"
                 value={patente}
                 onChange={(e) => setPatente(normalizePatente(e.target.value))}
                 maxLength={6}
                 placeholder="Ej: KPTL48"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white font-mono-plate text-base font-bold tracking-wider uppercase text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white font-mono-plate text-base font-bold tracking-wider uppercase text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
-            <div className="flex justify-center">
-              <ChileanPlate patente={patente || 'ABCD12'} size="md" />
+            <div className="pb-1 shrink-0">
+              <ChileanPlate patente={patente || 'ABCD12'} size="sm" />
             </div>
           </div>
 
@@ -182,20 +211,22 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               <label className="block text-xs font-semibold text-[#334155] mb-1.5">Marca</label>
               <input
                 type="text"
+                enterKeyHint="next"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
                 placeholder="Ej: Toyota"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#334155] mb-1.5">Modelo</label>
               <input
                 type="text"
+                enterKeyHint="next"
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 placeholder="Ej: Corolla Cross"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
             <div>
@@ -203,11 +234,12 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               <input
                 type="number"
                 inputMode="numeric"
+                enterKeyHint="next"
                 min={1950}
                 max={2030}
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
             <div>
@@ -215,7 +247,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as VehicleCategory)}
-                className="w-full min-h-[44px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -228,10 +260,11 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               <label className="block text-xs font-semibold text-[#334155] mb-1.5">Color</label>
               <input
                 type="text"
+                enterKeyHint="next"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
                 placeholder="Ej: Blanco"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
             <div>
@@ -240,10 +273,11 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               </label>
               <input
                 type="text"
+                enterKeyHint="next"
                 value={alias}
                 onChange={(e) => setAlias(e.target.value)}
                 placeholder="Ej: Auto familiar"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
             <div>
@@ -252,10 +286,11 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               </label>
               <input
                 type="text"
+                enterKeyHint="next"
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
                 placeholder="Nombre completo"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
             <div>
@@ -264,20 +299,22 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               </label>
               <input
                 type="text"
+                enterKeyHint="next"
                 value={ownerRut}
                 onChange={(e) => setOwnerRut(e.target.value)}
                 placeholder="12.345.678-9"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#334155] mb-1.5">Comuna</label>
               <input
                 type="text"
+                enterKeyHint="next"
                 value={commune}
                 onChange={(e) => setCommune(e.target.value)}
                 placeholder="Ej: Las Condes"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
             <div>
@@ -286,10 +323,12 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               </label>
               <input
                 type="text"
+                enterKeyHint="done"
+                autoCapitalize="characters"
                 value={vin}
                 onChange={(e) => setVin(e.target.value.toUpperCase())}
                 placeholder="17 caracteres"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-xs uppercase text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-xs uppercase text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
               />
             </div>
           </div>

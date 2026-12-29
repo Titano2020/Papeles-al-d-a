@@ -108,41 +108,66 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
   const docMeta = !isLicense && vDoc ? DOC_META[vDoc.type as VehicleDocType] : null;
   const qrPreviewValue = isLicense ? lic?.qrValue || '' : vDoc?.qrValue || '';
 
+  const handleFocusCapture = (e: React.FocusEvent<HTMLFormElement>) => {
+    const target = e.target;
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLSelectElement ||
+      target instanceof HTMLTextAreaElement
+    ) {
+      window.setTimeout(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 220);
+    }
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-white sm:bg-black/50 sm:backdrop-blur-sm p-0 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="w-full sm:max-w-lg max-h-[92dvh] flex flex-col bg-white rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden"
+        className="w-full h-full sm:h-auto sm:max-w-lg sm:max-h-[90dvh] flex flex-col bg-white sm:rounded-2xl sm:shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1.5 bg-[#CBD5E1] rounded-full mx-auto mt-3 sm:hidden shrink-0" />
-
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#E2E6EC] shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold text-[#0F172A] truncate">
-              {isLicense ? 'Editar Licencia de Conducir' : docMeta?.title}
-            </h2>
-            <p className="text-xs text-[#526072] truncate">
-              {isLicense
-                ? 'Respaldo local compartido entre tus vehículos'
-                : `${props.patente} · Guardado solo en tu dispositivo`}
-            </p>
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3.5 border-b border-[#E2E6EC] bg-white pt-safe shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[#526072] hover:bg-[#F1F5F9] shrink-0"
+              aria-label="Cerrar"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-[#0F172A] truncate leading-tight">
+                {isLicense ? 'Editar Licencia' : docMeta?.title}
+              </h2>
+              <p className="text-[11px] text-[#526072] truncate leading-tight">
+                {isLicense ? 'Respaldo local' : `${props.patente} · Local`}
+              </p>
+            </div>
           </div>
+
           <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[#526072] hover:bg-[#F1F5F9] shrink-0"
-            aria-label="Cerrar"
+            type="submit"
+            form="document-editor-form"
+            disabled={saving || processingImg}
+            className="min-h-[40px] px-4 rounded-xl bg-[#0A2E5C] text-sm font-semibold text-white hover:bg-[#0D3B73] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
           >
-            <X className="w-5 h-5" />
+            {saving ? 'Guardando...' : 'Guardar'}
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        <form
+          id="document-editor-form"
+          onSubmit={handleSubmit}
+          onFocusCapture={handleFocusCapture}
+          className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5 space-y-5 pb-44 sm:pb-6"
+        >
           {error && (
             <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-sm text-[#B91C1C]">
               {error}
@@ -378,7 +403,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                   type="text"
                   value={lic.holderName}
                   onChange={(e) => setLic({ ...lic, holderName: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                  className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   placeholder="Nombre y apellidos"
                 />
               </div>
@@ -386,9 +411,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                 <label className="block text-xs font-semibold text-[#334155] mb-1.5">RUT</label>
                 <input
                   type="text"
+                  enterKeyHint="next"
                   value={lic.rut}
                   onChange={(e) => setLic({ ...lic, rut: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                  className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   placeholder="12.345.678-9"
                 />
               </div>
@@ -396,9 +422,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                 <label className="block text-xs font-semibold text-[#334155] mb-1.5">Clases</label>
                 <input
                   type="text"
+                  enterKeyHint="next"
                   value={lic.classes}
                   onChange={(e) => setLic({ ...lic, classes: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                  className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   placeholder="Ej: Clase B, C"
                 />
               </div>
@@ -408,9 +435,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                 </label>
                 <input
                   type="text"
+                  enterKeyHint="next"
                   value={lic.municipality}
                   onChange={(e) => setLic({ ...lic, municipality: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                  className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   placeholder="Ej: Providencia"
                 />
               </div>
@@ -422,7 +450,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                   type="date"
                   value={lic.expiryDate}
                   onChange={(e) => setLic({ ...lic, expiryDate: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                  className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -431,9 +459,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                 </label>
                 <input
                   type="text"
+                  enterKeyHint="next"
                   value={lic.restrictions}
                   onChange={(e) => setLic({ ...lic, restrictions: e.target.value })}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                  className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   placeholder="Ej: Debe usar lentes ópticos"
                 />
               </div>
@@ -448,9 +477,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                   </label>
                   <input
                     type="text"
+                    enterKeyHint="next"
                     value={vDoc.issuer}
                     onChange={(e) => setVDoc({ ...vDoc, issuer: e.target.value })}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                    className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   />
                 </div>
                 <div>
@@ -459,9 +489,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                   </label>
                   <input
                     type="text"
+                    enterKeyHint="next"
                     value={vDoc.folio}
                     onChange={(e) => setVDoc({ ...vDoc, folio: e.target.value })}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                    className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   />
                 </div>
                 {docMeta.hasExpiry ? (
@@ -473,7 +504,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                       type="date"
                       value={vDoc.expiryDate}
                       onChange={(e) => setVDoc({ ...vDoc, expiryDate: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                      className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                     />
                   </div>
                 ) : (
@@ -485,7 +516,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                       type="date"
                       value={vDoc.issueDate || ''}
                       onChange={(e) => setVDoc({ ...vDoc, issueDate: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                      className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                     />
                   </div>
                 )}
@@ -495,9 +526,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                   </label>
                   <input
                     type="text"
+                    enterKeyHint="next"
                     value={vDoc.extraValue || ''}
                     onChange={(e) => setVDoc({ ...vDoc, extraValue: e.target.value })}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                    className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   />
                 </div>
                 {docMeta.hasExpiry && (
@@ -507,9 +539,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                     </label>
                     <input
                       type="text"
+                      enterKeyHint="next"
                       value={vDoc.amount || ''}
                       onChange={(e) => setVDoc({ ...vDoc, amount: e.target.value })}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                      className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                       placeholder="Ej: $5.890"
                     />
                   </div>
@@ -531,9 +564,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                   </label>
                   <input
                     type="text"
+                    enterKeyHint="next"
                     value={vDoc.secondaryFolio || ''}
                     onChange={(e) => setVDoc({ ...vDoc, secondaryFolio: e.target.value })}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                    className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                     placeholder="Ej: EMI-CL-9941820"
                   />
                 </div>
@@ -545,7 +579,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                     type="date"
                     value={vDoc.secondaryExpiryDate || ''}
                     onChange={(e) => setVDoc({ ...vDoc, secondaryExpiryDate: e.target.value })}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
+                    className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#0A2E5C]"
                   />
                   <p className="mt-1 text-[11px] text-[#64748B]">
                     Si coincide con la Revisión Técnica puedes dejarlo vacío.
@@ -572,7 +606,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                     if (isLicense && lic) setLic({ ...lic, qrValue: val });
                     else if (vDoc) setVDoc({ ...vDoc, qrValue: val });
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-xs text-[#0F172A] focus:outline-none focus:border-[#0A2E5C] resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-xs text-[#0F172A] focus:outline-none focus:border-[#0A2E5C] resize-none"
                   placeholder="Pega aquí el enlace de verificación o folio oficial"
                 />
                 <p className="mt-1 text-[11px] text-[#64748B]">
@@ -592,7 +626,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                     rows={2}
                     value={vDoc.secondaryQrValue || ''}
                     onChange={(e) => setVDoc({ ...vDoc, secondaryQrValue: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-xs text-[#0F172A] focus:outline-none focus:border-[#0A2E5C] resize-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-xs text-[#0F172A] focus:outline-none focus:border-[#0A2E5C] resize-none"
                     placeholder="Enlace o folio del certificado de gases"
                   />
                 </div>
