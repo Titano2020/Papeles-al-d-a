@@ -34,6 +34,7 @@ export function usePWAInstall() {
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
 
   useEffect(() => {
     const checkStandalone = () =>
@@ -45,6 +46,9 @@ export function usePWAInstall() {
     const ua = window.navigator.userAgent.toLowerCase();
     setIsIOS(/iphone|ipad|ipod/.test(ua));
     setIsAndroid(/android/.test(ua));
+    setIsInAppBrowser(
+      /fban|fbav|instagram|whatsapp|line\/|twitter|snapchat|tiktok|micromessenger|\bwv\b/.test(ua)
+    );
 
     const sync = () => {
       setDeferredPrompt(cachedDeferredPrompt);
@@ -92,6 +96,7 @@ export function usePWAInstall() {
     isInstalled,
     isIOS,
     isAndroid,
+    isInAppBrowser,
     install,
   };
 }

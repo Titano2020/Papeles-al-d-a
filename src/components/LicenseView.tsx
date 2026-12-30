@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Camera, Edit3, Maximize2, Shield } from 'lucide-react';
 import { DriverLicense } from '../types';
 import { evaluateExpiry, formatDateCL } from '../lib/dates';
+import { resolveLicenseQrValue } from '../lib/qr';
 import { DocumentQR } from './DocumentQR';
 import { StatusIndicator } from './StatusIndicator';
 import { ZoomTarget } from './QRZoomModal';
@@ -24,6 +25,7 @@ export const LicenseView: React.FC<LicenseViewProps> = ({
   const [side, setSide] = useState<'front' | 'back'>('front');
   const expiryInfo = evaluateExpiry(license.expiryDate, alertDays, false);
   const currentImg = side === 'front' ? license.frontImageDataUrl : license.backImageDataUrl;
+  const resolvedQr = resolveLicenseQrValue(license);
 
   return (
     <div className="space-y-6">
@@ -85,7 +87,7 @@ export const LicenseView: React.FC<LicenseViewProps> = ({
 
           <div className="flex flex-col items-center">
             <DocumentQR
-              value={license.qrValue}
+              value={resolvedQr}
               size={128}
               label="Ampliar QR"
               onZoom={() =>
@@ -93,7 +95,7 @@ export const LicenseView: React.FC<LicenseViewProps> = ({
                   mode: 'qr',
                   title: 'Licencia de Conducir',
                   subtitle: `${license.rut} · ${license.classes}`,
-                  qrValue: license.qrValue,
+                  qrValue: resolvedQr,
                 })
               }
             />

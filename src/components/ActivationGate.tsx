@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   KeyRound,
   Loader2,
   ShieldCheck,
   WifiOff,
 } from 'lucide-react';
 import { AppLogo } from './AppLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 import {
   CODE_MAX_LENGTH,
   formatActivationCodeInput,
@@ -14,6 +16,7 @@ import {
   StoredActivation,
 } from '../lib/licensing';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface ActivationGateProps {
   revokedMessage?: string | null;
@@ -31,6 +34,7 @@ export const ActivationGate: React.FC<ActivationGateProps> = ({
   adminError,
 }) => {
   const isOnline = useOnlineStatus();
+  const { isInstalled, isInAppBrowser, isIOS } = usePWAInstall();
   const [codeInput, setCodeInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(revokedMessage ?? null);
@@ -55,20 +59,51 @@ export const ActivationGate: React.FC<ActivationGateProps> = ({
   };
 
   return (
-    <div className="min-h-dvh bg-[#F4F5F7] flex flex-col justify-between px-4 py-8 pt-safe pb-safe">
+    <div className="min-h-dvh bg-[#F4F5F7] flex flex-col justify-between px-4 py-6 sm:py-8 pt-safe pb-safe">
       <div className="flex-1 flex items-center justify-center">
-        <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E6EC] p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E6EC] p-6 sm:p-8 shadow-sm space-y-5">
           <div className="flex flex-col items-center text-center space-y-3">
-            <AppLogo size={64} />
+            <AppLogo size={60} />
             <div>
               <h1 className="text-2xl font-extrabold tracking-tight text-[#0A2E5C]">
                 Papeles al Día
               </h1>
               <p className="mt-1.5 text-sm text-[#526072] leading-relaxed">
-                Ingresa tu código de compra para activar tu copia personal en este celular. Después funcionará 100% sin internet.
+                Tus documentos vehiculares guardados solo en tu celular, 100% sin internet.
               </p>
             </div>
           </div>
+
+          {!isInstalled && isInAppBrowser && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5 text-xs text-[#92400E] flex items-start gap-2.5 leading-relaxed"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                Abriste este enlace dentro de otra app (como WhatsApp). Toca el menú y elige{' '}
+                <strong>Abrir en {isIOS ? 'Safari' : 'Chrome'}</strong> antes de instalar y activar tu código.
+              </span>
+            </div>
+          )}
+
+          {!isInstalled && (
+            <div className="rounded-xl border border-[#BFDBFE] bg-[#F0F6FF] p-4 space-y-3">
+              <div className="space-y-1">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-[#0A2E5C]">
+                  Paso 1 · Instala primero la app
+                </p>
+                <p className="text-xs text-[#334155] leading-relaxed">
+                  Instala <strong>Papeles al Día</strong> en tu pantalla de inicio{' '}
+                  <strong>antes de activar tu código o cargar fotos</strong>. Así tus documentos nunca se perderán al abrir el ícono instalado.
+                </p>
+              </div>
+              <PWAInstallButton showBackupWarning={false} />
+              <p className="text-[11px] text-[#526072]">
+                Luego cierra esta pestaña y abre el ícono <strong>Papeles al Día</strong> desde tu pantalla de inicio.
+              </p>
+            </div>
+          )}
 
           {!isOnline && (
             <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs font-medium text-[#92400E] flex items-center gap-2">
@@ -89,6 +124,11 @@ export const ActivationGate: React.FC<ActivationGateProps> = ({
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
+              {!isInstalled && (
+                <p className="text-xs font-extrabold uppercase tracking-wide text-[#526072]">
+                  Paso 2 · Ingresa tu código
+                </p>
+              )}
               <label
                 htmlFor="activation-code-input"
                 className="block text-sm font-semibold text-[#0F172A]"

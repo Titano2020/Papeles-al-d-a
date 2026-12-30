@@ -1,12 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Camera, ImagePlus, Trash2, X } from 'lucide-react';
-import { DOC_META, DriverLicense, VehicleDoc, VehicleDocType } from '../types';
+import { DOC_META, DriverLicense, Vehicle, VehicleDoc, VehicleDocType } from '../types';
 import { compressImageFile } from '../lib/images';
+import {
+  isPlaceholderQrValue,
+  resolveDocumentQrValue,
+  resolveLicenseQrValue,
+} from '../lib/qr';
 import { DocumentQR } from './DocumentQR';
 
 interface VehicleDocEditorProps {
   mode: 'vehicle-doc';
   patente: string;
+  vehicle?: Pick<Vehicle, 'patente' | 'ownerName' | 'ownerRut' | 'brand' | 'model'>;
   doc: VehicleDoc;
   onSave: (doc: VehicleDoc) => Promise<void>;
   onClose: () => void;
@@ -106,7 +112,36 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
   };
 
   const docMeta = !isLicense && vDoc ? DOC_META[vDoc.type as VehicleDocType] : null;
-  const qrPreviewValue = isLicense ? lic?.qrValue || '' : vDoc?.qrValue || '';
+  const qrInputValue = isLicense
+    ? isPlaceholderQrValue(lic?.qrValue)
+      ? ''
+      : lic?.qrValue || ''
+    : isPlaceholderQrValue(vDoc?.qrValue)
+      ? ''
+      : vDoc?.qrValue || '';
+  const secondaryQrInputValue =
+    !isLicense && vDoc && !isPlaceholderQrValue(vDoc.secondaryQrValue)
+      ? vDoc.secondaryQrValue || ''
+      : '';
+  const fallbackVehicle =
+    props.mode === 'vehicle-doc'
+      ? props.vehicle ?? {
+          patente: props.patente,
+          ownerName: '',
+          ownerRut: '',
+          brand: '',
+          model: '',
+        }
+      : { patente: '', ownerName: '', ownerRut: '', brand: '', model: '' };
+  const qrPreviewValue = isLicense
+    ? lic
+      ? resolveLicenseQrValue(lic)
+      : ''
+    : vDoc
+      ? resolveDocumentQrValue(fallbackVehicle, vDoc, false)
+      : '';
+  const secondaryQrPreviewValue =
+    !isLicense && vDoc ? resolveDocumentQrValue(fallbackVehicle, vDoc, true) : '';
 
   const handleFocusCapture = (e: React.FocusEvent<HTMLFormElement>) => {
     const target = e.target;
@@ -595,22 +630,22 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
               <div className="flex-1 min-w-0">
                 <label className="block text-xs font-semibold text-[#334155] mb-1.5">
                   {!isLicense && vDoc?.type === 'prt'
-                    ? 'Código o URL QR — Revisión Técnica'
-                    : 'Código o URL para generar QR offline'}
+                    ? 'Enlace oficial del QR — Revisión Técnica (opcional)'
+                    : 'Enlace oficial del QR (opcional)'}
                 </label>
                 <textarea
                   rows={2}
-                  value={qrPreviewValue}
+                  value={qrInputValue}
                   onChange={(e) => {
                     const val = e.target.value;
                     if (isLicense && lic) setLic({ ...lic, qrValue: val });
                     else if (vDoc) setVDoc({ ...vDoc, qrValue: val });
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-xs text-[#0F172A] focus:outline-none focus:border-[#0A2E5C] resize-none"
-                  placeholder="Pega aquí el enlace de verificación o folio oficial"
+                  placeholder="https://... (enlace de verificación impreso en tu documento)"
                 />
-                <p className="mt-1 text-[11px] text-[#64748B]">
-                  El código QR se dibuja en tu celular sin conexión a internet.
+                <p className="mt-1.5 text-[11px] text-[#526072] leading-relaxed">
+                  Un QR solo guarda texto o enlaces (no fotos). Si pegas el enlace oficial del documento, al escanearlo se abrirá esa página; si lo dejas vacío, el QR mostrará la ficha completa de datos. Para mostrar la imagen usa <strong>Modo Fiscalización</strong>.
                 </p>
               </div>
               <DocumentQR value={qrPreviewValue} size={76} className="shrink-0 p-2" />
@@ -620,18 +655,18 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
               <div className="flex items-start justify-between gap-4 pt-3 border-t border-[#F1F5F9]">
                 <div className="flex-1 min-w-0">
                   <label className="block text-xs font-semibold text-[#334155] mb-1.5">
-                    Código o URL QR — Emisiones Contaminantes
+                    Enlace oficial del QR — Emisiones Contaminantes (opcional)
                   </label>
                   <textarea
                     rows={2}
-                    value={vDoc.secondaryQrValue || ''}
+                    value={secondaryQrInputValue}
                     onChange={(e) => setVDoc({ ...vDoc, secondaryQrValue: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-xs text-[#0F172A] focus:outline-none focus:border-[#0A2E5C] resize-none"
-                    placeholder="Enlace o folio del certificado de gases"
+                    placeholder="https://... (enlace del certificado de gases)"
                   />
                 </div>
                 <DocumentQR
-                  value={vDoc.secondaryQrValue || vDoc.qrValue}
+                  value={secondaryQrPreviewValue}
                   size={76}
                   className="shrink-0 p-2"
                 />

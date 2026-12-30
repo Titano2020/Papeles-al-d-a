@@ -16,6 +16,11 @@ import {
   Vehicle,
 } from '../types';
 import { evaluateExpiry, formatDateCL } from '../lib/dates';
+import {
+  isOfficialUrl,
+  resolveDocumentQrValue,
+  resolveLicenseQrValue,
+} from '../lib/qr';
 import { AppLogo } from './AppLogo';
 import { ChileanPlate } from './ChileanPlate';
 import { DocumentQR } from './DocumentQR';
@@ -105,10 +110,11 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
       ? currentDoc?.secondaryExpiryDate || currentDoc?.expiryDate
       : currentDoc?.expiryDate;
   const displayQrValue = isLicense
-    ? license.qrValue
-    : isEmissions
-      ? currentDoc?.secondaryQrValue || currentDoc?.qrValue || ''
-      : currentDoc?.qrValue || '';
+    ? resolveLicenseQrValue(license)
+    : currentDoc
+      ? resolveDocumentQrValue(activeVehicle, currentDoc, isEmissions)
+      : '';
+  const hasOfficialQrLink = isOfficialUrl(displayQrValue);
   const displayPhotoUrl = !isLicense && currentDoc
     ? isEmissions
       ? currentDoc.backImageDataUrl
@@ -125,7 +131,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
         mode: 'qr',
         title: 'Licencia de Conducir',
         subtitle: `${license.rut} · ${license.classes}`,
-        qrValue: license.qrValue,
+        qrValue: displayQrValue,
       });
     } else if (currentDoc) {
       setZoomTarget({
@@ -276,6 +282,11 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                 onZoom={openQRZoom}
                 className="border-2 border-[#0F172A]/15 p-4"
               />
+              <p className="mt-2 max-w-[220px] text-center text-[11px] text-[#526072] leading-snug">
+                {hasOfficialQrLink
+                  ? 'QR con enlace oficial verificable.'
+                  : 'QR con ficha de datos (sin imagen). La foto del documento se ve abajo.'}
+              </p>
             </div>
 
             <div className="space-y-4">
@@ -347,14 +358,31 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                 )}
               </dl>
 
-              <button
-                type="button"
-                onClick={openQRZoom}
-                className="w-full min-h-[48px] px-4 rounded-xl bg-[#0F172A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1E293B] active:scale-[0.99] transition-all"
-              >
-                <Maximize2 className="w-4 h-4" aria-hidden="true" />
-                <span>Mostrar QR en pantalla completa</span>
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="button"
+                  onClick={openQRZoom}
+                  className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#0F172A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1E293B] active:scale-[0.99] transition-all"
+                >
+                  <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Ampliar QR</span>
+                </button>
+                {displayPhotoUrl && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openImageZoom(
+                        displayPhotoUrl,
+                        `${activeVehicle.patente} · ${displayFolio || displayTitle}`
+                      )
+                    }
+                    className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#0A2E5C] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#0D3B73] active:scale-[0.99] transition-all"
+                  >
+                    <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                    <span>Ver foto</span>
+                  </button>
+                )}
+              </div>
             </div>
           </section>
 

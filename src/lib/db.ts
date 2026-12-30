@@ -277,11 +277,25 @@ function idbClearAll(): Promise<void> {
   );
 }
 
+export async function requestPersistentStorage(): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.persist) {
+    return false;
+  }
+  try {
+    const already = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+    if (already) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
+
 export async function loadInitialState(): Promise<{
   vehicles: Vehicle[];
   license: DriverLicense;
   settings: AppSettings;
 }> {
+  void requestPersistentStorage();
   const initialized = await idbGet<boolean>(STORE_META, 'initialized');
   if (!initialized) {
     const starterVehicles = createStarterVehicles();
@@ -381,7 +395,7 @@ export function createEmptyVehicleDocs(patente: string, commune: string, vin?: s
       folio: '',
       extraLabel: 'Modalidad de pago',
       extraValue: 'Pago total',
-      qrValue: clean ? `PERMISO|${clean}` : 'PERMISO-SIN-DATOS',
+      qrValue: '',
       updatedAt: now,
     },
     soap: {
@@ -391,7 +405,7 @@ export function createEmptyVehicleDocs(patente: string, commune: string, vin?: s
       folio: '',
       extraLabel: 'Cobertura',
       extraValue: 'Ley N° 18.490',
-      qrValue: clean ? `SOAP|${clean}` : 'SOAP-SIN-DATOS',
+      qrValue: '',
       updatedAt: now,
     },
     prt: {
@@ -401,9 +415,9 @@ export function createEmptyVehicleDocs(patente: string, commune: string, vin?: s
       folio: '',
       extraLabel: 'Resultado',
       extraValue: 'Aprobada',
-      qrValue: clean ? `PRT|${clean}` : 'PRT-SIN-DATOS',
+      qrValue: '',
       secondaryFolio: '',
-      secondaryQrValue: clean ? `EMISIONES|${clean}` : 'EMISIONES-SIN-DATOS',
+      secondaryQrValue: '',
       updatedAt: now,
     },
     padron: {
@@ -413,7 +427,7 @@ export function createEmptyVehicleDocs(patente: string, commune: string, vin?: s
       folio: '',
       extraLabel: 'Chasis / VIN',
       extraValue: vin || '',
-      qrValue: clean ? `PADRON|${clean}` : 'PADRON-SIN-DATOS',
+      qrValue: '',
       updatedAt: now,
     },
   };

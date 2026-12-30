@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
-import { Download, MoreVertical, Share, Smartphone, X } from 'lucide-react';
+import { AlertTriangle, Download, MoreVertical, Share, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { AppLogo } from './AppLogo';
 
 interface PWAInstallButtonProps {
   variant?: 'button' | 'compact' | 'icon' | 'banner';
+  showBackupWarning?: boolean;
 }
 
-export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'button' }) => {
-  const { isInstallable, isInstalled, isIOS, isAndroid, install } = usePWAInstall();
+export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
+  variant = 'button',
+  showBackupWarning = true,
+}) => {
+  const { isInstallable, isInstalled, isIOS, isAndroid, isInAppBrowser, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
   // Hide only once the app is already installed and running standalone
@@ -120,6 +124,26 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'b
             </div>
 
             <div className="mt-5 space-y-4">
+              {isInAppBrowser && (
+                <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5 text-xs text-[#92400E] flex items-start gap-2 leading-relaxed">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Antes de instalar, abre este enlace en{' '}
+                    <strong>{isIOS ? 'Safari' : 'Chrome'}</strong> (no desde WhatsApp o Instagram).
+                  </span>
+                </div>
+              )}
+
+              {showBackupWarning && (
+                <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5 text-xs text-[#92400E] flex items-start gap-2 leading-relaxed">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    Si ya cargaste vehículos o fotos en el navegador, ve primero a{' '}
+                    <strong>Respaldo → Exportar respaldo JSON</strong>. En iPhone y algunos Android el ícono instalado empieza vacío y podrás importar tu archivo allí.
+                  </span>
+                </div>
+              )}
+
               {(!isIOS || isAndroid) && (
                 <div className="rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] p-4 space-y-2.5">
                   <p className="text-xs font-bold text-[#0A2E5C]">

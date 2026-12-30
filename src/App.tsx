@@ -61,6 +61,7 @@ import {
   StoredActivation,
   verifyIsAdmin,
 } from './lib/licensing';
+import { resolveDocumentQrValue, resolveLicenseQrValue } from './lib/qr';
 
 type MainTab = 'documentos' | 'alertas' | 'licencia' | 'respaldo';
 
@@ -608,7 +609,7 @@ export default function App() {
                                     mode: 'qr',
                                     title: meta.title,
                                     subtitle: `${activeVehicle.patente} · ${doc.folio || meta.shortTitle}`,
-                                    qrValue: doc.qrValue,
+                                    qrValue: resolveDocumentQrValue(activeVehicle, doc, false),
                                   })
                                 }
                                 className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] text-[#0A2E5C] hover:border-[#0A2E5C] transition-colors shrink-0"
@@ -766,14 +767,14 @@ export default function App() {
                   <div className="bg-white rounded-2xl border border-[#E2E6EC] p-5 flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4 min-w-0">
                       <DocumentQR
-                        value={license.qrValue}
+                        value={resolveLicenseQrValue(license)}
                         size={68}
                         onZoom={() =>
                           setZoomTarget({
                             mode: 'qr',
                             title: 'Licencia de Conducir',
                             subtitle: `${license.rut} · ${license.classes}`,
-                            qrValue: license.qrValue,
+                            qrValue: resolveLicenseQrValue(license),
                           })
                         }
                         className="p-2 shrink-0"
@@ -940,6 +941,7 @@ export default function App() {
         <DocumentEditorModal
           mode="vehicle-doc"
           patente={editingTargetVehicle.patente}
+          vehicle={editingTargetVehicle}
           doc={editingTargetVehicle.docs[editingDoc.docType]}
           onSave={(updated) => handleSaveDoc(editingTargetVehicle.id, updated)}
           onClose={() => setEditingDoc(null)}

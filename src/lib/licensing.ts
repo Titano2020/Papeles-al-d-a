@@ -514,11 +514,13 @@ export function buildWhatsAppInvite(item: AdminLicenseItem, appUrl: string): str
     '',
     `Tu código de activación personal es: *${item.code}*`,
     '',
-    `1. Abre la app aquí: ${appUrl}`,
-    '2. Ingresa tu código para activarla en tu celular.',
-    '3. Instálala en tu pantalla de inicio (Android o iPhone) y listo: funcionará 100% sin internet.',
+    `1. Abre este enlace en *Chrome* (Android) o *Safari* (iPhone): ${appUrl}`,
+    '2. *PRIMERO* instala la app en tu pantalla de inicio (antes de escribir tu código o cargar fotos).',
+    '3. Abre el ícono *Papeles al Día* desde tu pantalla de inicio.',
+    '4. Recién ahí ingresa tu código y guarda tus documentos y fotos.',
     '',
-    'Tus documentos y fotos se guardan solo en tu teléfono. Si cambias de celular, avísame para liberar tu código.',
+    'Importante: En iPhone y algunos Android, si cargas datos antes de instalar, la app instalada se abrirá vacía.',
+    'Tus documentos se guardan solo en tu celular. Si cambias de teléfono, avísame para liberar tu código.',
   ].join('\n');
 }
 
