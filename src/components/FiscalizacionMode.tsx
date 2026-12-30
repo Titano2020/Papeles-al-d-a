@@ -272,122 +272,8 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
             </div>
           )}
 
-          {/* Primary QR + Quick Zoom Block */}
-          <section className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-6 items-center">
-            <div className="flex flex-col items-center">
-              <DocumentQR
-                value={displayQrValue}
-                size={184}
-                label="Zoom QR pantalla completa"
-                onZoom={openQRZoom}
-                className="border-2 border-[#0F172A]/15 p-4"
-              />
-              <p className="mt-2 max-w-[220px] text-center text-[11px] text-[#526072] leading-snug">
-                {hasOfficialQrLink
-                  ? 'QR con enlace oficial verificable.'
-                  : 'QR con ficha de datos (sin imagen). La foto del documento se ve abajo.'}
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <dl className="divide-y divide-[#E2E6EC] border-y border-[#E2E6EC]">
-                {isLicense ? (
-                  <>
-                    <div className="py-3 flex justify-between gap-4 text-sm">
-                      <dt className="text-[#526072]">Clases</dt>
-                      <dd className="font-semibold text-[#0F172A] text-right">{license.classes}</dd>
-                    </div>
-                    <div className="py-3 flex justify-between gap-4 text-sm">
-                      <dt className="text-[#526072]">Municipalidad</dt>
-                      <dd className="font-semibold text-[#0F172A] text-right">{license.municipality}</dd>
-                    </div>
-                    <div className="py-3 flex justify-between gap-4 text-sm">
-                      <dt className="text-[#526072]">Control / Vence</dt>
-                      <dd className="font-mono-plate font-bold text-[#0F172A] text-right tabular-nums">
-                        {formatDateCL(license.expiryDate)}
-                      </dd>
-                    </div>
-                    <div className="py-3 flex justify-between gap-4 text-sm">
-                      <dt className="text-[#526072]">Restricciones</dt>
-                      <dd className="font-medium text-[#0F172A] text-right">
-                        {license.restrictions || 'Sin restricciones'}
-                      </dd>
-                    </div>
-                  </>
-                ) : (
-                  currentDoc && (
-                    <>
-                      <div className="py-3 flex justify-between gap-4 text-sm">
-                        <dt className="text-[#526072]">{DOC_META[activeTab].issuerLabel}</dt>
-                        <dd className="font-semibold text-[#0F172A] text-right">
-                          {currentDoc.issuer || 'No registrado'}
-                        </dd>
-                      </div>
-                      <div className="py-3 flex justify-between gap-4 text-sm">
-                        <dt className="text-[#526072]">
-                          {isEmissions
-                            ? 'N° Cert. Emisiones'
-                            : DOC_META[activeTab].folioLabel}
-                        </dt>
-                        <dd className="font-mono-plate font-semibold text-[#0F172A] text-right tabular-nums">
-                          {displayFolio || '—'}
-                        </dd>
-                      </div>
-                      <div className="py-3 flex justify-between gap-4 text-sm">
-                        <dt className="text-[#526072]">
-                          {DOC_META[activeTab].hasExpiry ? 'Vencimiento' : 'Fecha inscripción'}
-                        </dt>
-                        <dd className="font-mono-plate font-bold text-[#0F172A] text-right tabular-nums">
-                          {DOC_META[activeTab].hasExpiry
-                            ? formatDateCL(displayExpiryDate)
-                            : formatDateCL(currentDoc.issueDate)}
-                        </dd>
-                      </div>
-                      {currentDoc.extraValue && (
-                        <div className="py-3 flex justify-between gap-4 text-sm">
-                          <dt className="text-[#526072]">
-                            {currentDoc.extraLabel || DOC_META[activeTab].extraLabel}
-                          </dt>
-                          <dd className="font-medium text-[#0F172A] text-right">
-                            {currentDoc.extraValue}
-                          </dd>
-                        </div>
-                      )}
-                    </>
-                  )
-                )}
-              </dl>
-
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <button
-                  type="button"
-                  onClick={openQRZoom}
-                  className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#0F172A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1E293B] active:scale-[0.99] transition-all"
-                >
-                  <Maximize2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Ampliar QR</span>
-                </button>
-                {displayPhotoUrl && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openImageZoom(
-                        displayPhotoUrl,
-                        `${activeVehicle.patente} · ${displayFolio || displayTitle}`
-                      )
-                    }
-                    className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#0A2E5C] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#0D3B73] active:scale-[0.99] transition-all"
-                  >
-                    <Maximize2 className="w-4 h-4" aria-hidden="true" />
-                    <span>Ver foto</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
-
-          {/* Attached backup photo (tappable to zoom) */}
-          <section className="pt-2">
+          {/* Photo-First Document Showcase (primary during a real traffic stop) */}
+          <section className="space-y-4">
             {isLicense ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -396,7 +282,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                     <button
                       type="button"
                       onClick={() => setLicenseSide('front')}
-                      className={`min-h-[36px] px-3 text-xs font-semibold rounded-md transition-colors ${
+                      className={`min-h-[38px] px-3.5 text-xs font-semibold rounded-md transition-colors ${
                         licenseSide === 'front' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#526072]'
                       }`}
                     >
@@ -405,7 +291,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                     <button
                       type="button"
                       onClick={() => setLicenseSide('back')}
-                      className={`min-h-[36px] px-3 text-xs font-semibold rounded-md transition-colors ${
+                      className={`min-h-[38px] px-3.5 text-xs font-semibold rounded-md transition-colors ${
                         licenseSide === 'back' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#526072]'
                       }`}
                     >
@@ -421,38 +307,52 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                       : license.backImageDataUrl;
                   if (!img) {
                     return (
-                      <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm text-[#526072]">
+                      <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-7 text-center text-sm text-[#526072]">
                         Aún no has adjuntado la foto {licenseSide === 'front' ? 'frontal' : 'reverso'} de tu licencia.
                       </div>
                     );
                   }
                   return (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openImageZoom(
-                          img,
-                          `Licencia · ${licenseSide === 'front' ? 'Frontal' : 'Reverso'}`
-                        )
-                      }
-                      className="w-full overflow-hidden rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] relative group focus-visible:outline-2 focus-visible:outline-[#0A2E5C]"
-                    >
-                      <img
-                        src={img}
-                        alt={`Licencia de conducir ${licenseSide === 'front' ? 'frontal' : 'reverso'}`}
-                        className="w-full max-h-[360px] object-contain mx-auto"
-                      />
-                      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A]/85 text-white text-xs font-semibold">
-                        <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        Ampliar
-                      </span>
-                    </button>
+                    <div className="space-y-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openImageZoom(
+                            img,
+                            `Licencia · ${licenseSide === 'front' ? 'Frontal' : 'Reverso'}`
+                          )
+                        }
+                        className="w-full overflow-hidden rounded-xl border-2 border-[#0F172A]/15 bg-[#F8FAFC] relative group focus-visible:outline-2 focus-visible:outline-[#0A2E5C]"
+                      >
+                        <img
+                          src={img}
+                          alt={`Licencia de conducir ${licenseSide === 'front' ? 'frontal' : 'reverso'}`}
+                          className="w-full max-h-[55dvh] object-contain mx-auto"
+                        />
+                        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A]/85 text-white text-xs font-semibold">
+                          <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          Ampliar
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openImageZoom(
+                            img,
+                            `Licencia · ${licenseSide === 'front' ? 'Frontal' : 'Reverso'}`
+                          )
+                        }
+                        className="w-full min-h-[48px] px-4 rounded-xl bg-[#0A2E5C] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#0D3B73] active:scale-[0.99] transition-all"
+                      >
+                        <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                        <span>Ampliar foto en pantalla completa</span>
+                      </button>
+                    </div>
                   );
                 })()}
               </div>
             ) : displayPhotoUrl ? (
-              <div className="space-y-3">
-                <h2 className="text-sm font-bold text-[#0F172A]">Documento escaneado</h2>
+              <div className="space-y-2.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -461,31 +361,154 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                       `${activeVehicle.patente} · ${displayFolio || displayTitle}`
                     )
                   }
-                  className="w-full overflow-hidden rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] relative group focus-visible:outline-2 focus-visible:outline-[#0A2E5C]"
+                  className="w-full overflow-hidden rounded-xl border-2 border-[#0F172A]/15 bg-[#F8FAFC] relative group focus-visible:outline-2 focus-visible:outline-[#0A2E5C]"
                 >
                   <img
                     src={displayPhotoUrl}
                     alt={displayTitle}
-                    className="w-full max-h-[420px] object-contain mx-auto"
+                    className="w-full max-h-[55dvh] object-contain mx-auto"
                   />
                   <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A]/85 text-white text-xs font-semibold">
                     <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    Ampliar
+                    Zoom
                   </span>
                 </button>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openImageZoom(
+                        displayPhotoUrl,
+                        `${activeVehicle.patente} · ${displayFolio || displayTitle}`
+                      )
+                    }
+                    className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#0A2E5C] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#0D3B73] active:scale-[0.99] transition-all"
+                  >
+                    <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                    <span>Ampliar documento</span>
+                  </button>
+                  {hasOfficialQrLink && (
+                    <button
+                      type="button"
+                      onClick={openQRZoom}
+                      className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#0F172A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1E293B] active:scale-[0.99] transition-all"
+                    >
+                      <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                      <span>Ver QR oficial</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-center text-xs text-[#526072]">
+                  Toca la imagen para hacer zoom y facilitar el escaneo del QR impreso en el papel.
+                </p>
               </div>
             ) : (
-              isPrt && (
-                <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm text-[#526072]">
-                  Aún no has adjuntado la foto del{' '}
-                  <strong>
-                    {isEmissions
-                      ? 'Certificado de Emisiones Contaminantes'
-                      : 'Certificado de Revisión Técnica'}
-                  </strong>
-                  .
+              <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-7 text-center space-y-1.5">
+                <p className="text-sm font-semibold text-[#0F172A]">
+                  Sin foto adjunta de {displayTitle}
+                </p>
+                <p className="text-xs text-[#526072]">
+                  Sube una foto nítida desde <strong>Editar / Cambiar</strong> para mostrar el documento completo y su QR original aquí.
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* Compact Reference Data */}
+          <section className="space-y-4">
+            <dl className="divide-y divide-[#E2E6EC] border-y border-[#E2E6EC]">
+              {isLicense ? (
+                <>
+                  <div className="py-3 flex justify-between gap-4 text-sm">
+                    <dt className="text-[#526072]">Clases</dt>
+                    <dd className="font-semibold text-[#0F172A] text-right">{license.classes}</dd>
+                  </div>
+                  <div className="py-3 flex justify-between gap-4 text-sm">
+                    <dt className="text-[#526072]">Municipalidad</dt>
+                    <dd className="font-semibold text-[#0F172A] text-right">{license.municipality}</dd>
+                  </div>
+                  <div className="py-3 flex justify-between gap-4 text-sm">
+                    <dt className="text-[#526072]">Control / Vence</dt>
+                    <dd className="font-mono-plate font-bold text-[#0F172A] text-right tabular-nums">
+                      {formatDateCL(license.expiryDate)}
+                    </dd>
+                  </div>
+                  <div className="py-3 flex justify-between gap-4 text-sm">
+                    <dt className="text-[#526072]">Restricciones</dt>
+                    <dd className="font-medium text-[#0F172A] text-right">
+                      {license.restrictions || 'Sin restricciones'}
+                    </dd>
+                  </div>
+                </>
+              ) : (
+                currentDoc && (
+                  <>
+                    <div className="py-3 flex justify-between gap-4 text-sm">
+                      <dt className="text-[#526072]">{DOC_META[activeTab].issuerLabel}</dt>
+                      <dd className="font-semibold text-[#0F172A] text-right">
+                        {currentDoc.issuer || 'No registrado'}
+                      </dd>
+                    </div>
+                    <div className="py-3 flex justify-between gap-4 text-sm">
+                      <dt className="text-[#526072]">
+                        {isEmissions
+                          ? 'N° Cert. Emisiones'
+                          : DOC_META[activeTab].folioLabel}
+                      </dt>
+                      <dd className="font-mono-plate font-semibold text-[#0F172A] text-right tabular-nums">
+                        {displayFolio || '—'}
+                      </dd>
+                    </div>
+                    <div className="py-3 flex justify-between gap-4 text-sm">
+                      <dt className="text-[#526072]">
+                        {DOC_META[activeTab].hasExpiry ? 'Vencimiento' : 'Fecha inscripción'}
+                      </dt>
+                      <dd className="font-mono-plate font-bold text-[#0F172A] text-right tabular-nums">
+                        {DOC_META[activeTab].hasExpiry
+                          ? formatDateCL(displayExpiryDate)
+                          : formatDateCL(currentDoc.issueDate)}
+                      </dd>
+                    </div>
+                    {currentDoc.extraValue && (
+                      <div className="py-3 flex justify-between gap-4 text-sm">
+                        <dt className="text-[#526072]">
+                          {currentDoc.extraLabel || DOC_META[activeTab].extraLabel}
+                        </dt>
+                        <dd className="font-medium text-[#0F172A] text-right">
+                          {currentDoc.extraValue}
+                        </dd>
+                      </div>
+                    )}
+                  </>
+                )
+              )}
+            </dl>
+
+            {/* Show separate QR card ONLY when user configured a real official verification URL */}
+            {hasOfficialQrLink && (
+              <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl border border-[#E2E6EC] bg-[#F8FAFC]">
+                <DocumentQR
+                  value={displayQrValue}
+                  size={136}
+                  label="Ampliar QR"
+                  onZoom={openQRZoom}
+                  className="border border-[#CBD5E1] p-2.5 shrink-0"
+                />
+                <div className="text-center sm:text-left space-y-1.5 min-w-0">
+                  <p className="text-sm font-bold text-[#0F172A]">QR de verificación oficial</p>
+                  <p className="text-xs text-[#526072] leading-relaxed">
+                    Al escanear este código se abre directamente el enlace oficial guardado para este documento.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openQRZoom}
+                    className="min-h-[40px] px-3.5 rounded-xl bg-[#0F172A] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#1E293B]"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Ampliar QR oficial</span>
+                  </button>
                 </div>
-              )
+              </div>
             )}
           </section>
 

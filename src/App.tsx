@@ -61,7 +61,7 @@ import {
   StoredActivation,
   verifyIsAdmin,
 } from './lib/licensing';
-import { resolveDocumentQrValue, resolveLicenseQrValue } from './lib/qr';
+import { isOfficialUrl } from './lib/qr';
 
 type MainTab = 'documentos' | 'alertas' | 'licencia' | 'respaldo';
 
@@ -602,21 +602,23 @@ export default function App() {
                                 </div>
                               </div>
 
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setZoomTarget({
-                                    mode: 'qr',
-                                    title: meta.title,
-                                    subtitle: `${activeVehicle.patente} · ${doc.folio || meta.shortTitle}`,
-                                    qrValue: resolveDocumentQrValue(activeVehicle, doc, false),
-                                  })
-                                }
-                                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] text-[#0A2E5C] hover:border-[#0A2E5C] transition-colors shrink-0"
-                                aria-label={`Zoom QR de ${meta.title}`}
-                              >
-                                <QrCode className="w-5 h-5" />
-                              </button>
+                              {isOfficialUrl(doc.qrValue) && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setZoomTarget({
+                                      mode: 'qr',
+                                      title: meta.title,
+                                      subtitle: `${activeVehicle.patente} · ${doc.folio || meta.shortTitle}`,
+                                      qrValue: doc.qrValue,
+                                    })
+                                  }
+                                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] text-[#0A2E5C] hover:border-[#0A2E5C] transition-colors shrink-0"
+                                  aria-label={`Ver QR oficial de ${meta.title}`}
+                                >
+                                  <QrCode className="w-5 h-5" />
+                                </button>
+                              )}
                             </div>
 
                             <dl className="divide-y divide-[#F1F5F9] text-sm">
@@ -766,19 +768,45 @@ export default function App() {
                   {/* Shared Driver License quick strip */}
                   <div className="bg-white rounded-2xl border border-[#E2E6EC] p-5 flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4 min-w-0">
-                      <DocumentQR
-                        value={resolveLicenseQrValue(license)}
-                        size={68}
-                        onZoom={() =>
-                          setZoomTarget({
-                            mode: 'qr',
-                            title: 'Licencia de Conducir',
-                            subtitle: `${license.rut} · ${license.classes}`,
-                            qrValue: resolveLicenseQrValue(license),
-                          })
-                        }
-                        className="p-2 shrink-0"
-                      />
+                      {license.frontImageDataUrl ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setZoomTarget({
+                              mode: 'image',
+                              title: 'Licencia de Conducir (Frontal)',
+                              subtitle: `${license.rut} · ${license.classes}`,
+                              imageUrl: license.frontImageDataUrl,
+                            })
+                          }
+                          className="w-20 h-14 rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC] shrink-0"
+                          aria-label="Ampliar foto frontal de licencia"
+                        >
+                          <img
+                            src={license.frontImageDataUrl}
+                            alt="Licencia frontal"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ) : isOfficialUrl(license.qrValue) ? (
+                        <DocumentQR
+                          value={license.qrValue}
+                          size={68}
+                          onZoom={() =>
+                            setZoomTarget({
+                              mode: 'qr',
+                              title: 'Licencia de Conducir',
+                              subtitle: `${license.rut} · ${license.classes}`,
+                              qrValue: license.qrValue,
+                            })
+                          }
+                          className="p-2 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-[#F0F4F9] text-[#0A2E5C] flex items-center justify-center shrink-0">
+                          <CreditCard className="w-6 h-6" aria-hidden="true" />
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <h3 className="text-base font-bold text-[#0F172A]">
                           Licencia de Conducir

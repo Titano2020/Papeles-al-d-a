@@ -3,9 +3,8 @@ import { Camera, ImagePlus, Trash2, X } from 'lucide-react';
 import { DOC_META, DriverLicense, Vehicle, VehicleDoc, VehicleDocType } from '../types';
 import { compressImageFile } from '../lib/images';
 import {
+  isOfficialUrl,
   isPlaceholderQrValue,
-  resolveDocumentQrValue,
-  resolveLicenseQrValue,
 } from '../lib/qr';
 import { DocumentQR } from './DocumentQR';
 
@@ -123,25 +122,8 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
     !isLicense && vDoc && !isPlaceholderQrValue(vDoc.secondaryQrValue)
       ? vDoc.secondaryQrValue || ''
       : '';
-  const fallbackVehicle =
-    props.mode === 'vehicle-doc'
-      ? props.vehicle ?? {
-          patente: props.patente,
-          ownerName: '',
-          ownerRut: '',
-          brand: '',
-          model: '',
-        }
-      : { patente: '', ownerName: '', ownerRut: '', brand: '', model: '' };
-  const qrPreviewValue = isLicense
-    ? lic
-      ? resolveLicenseQrValue(lic)
-      : ''
-    : vDoc
-      ? resolveDocumentQrValue(fallbackVehicle, vDoc, false)
-      : '';
-  const secondaryQrPreviewValue =
-    !isLicense && vDoc ? resolveDocumentQrValue(fallbackVehicle, vDoc, true) : '';
+  const hasPrimaryOfficialQr = isOfficialUrl(qrInputValue);
+  const hasSecondaryOfficialQr = isOfficialUrl(secondaryQrInputValue);
 
   const handleFocusCapture = (e: React.FocusEvent<HTMLFormElement>) => {
     const target = e.target;
@@ -624,14 +606,14 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
             </div>
           )}
 
-          {/* QR Code configuration */}
+          {/* Optional official QR link configuration */}
           <div className="pt-4 border-t border-[#E2E6EC] space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <label className="block text-xs font-semibold text-[#334155] mb-1.5">
                   {!isLicense && vDoc?.type === 'prt'
-                    ? 'Enlace oficial del QR — Revisión Técnica (opcional)'
-                    : 'Enlace oficial del QR (opcional)'}
+                    ? 'Enlace oficial de verificación — Revisión Técnica (opcional)'
+                    : 'Enlace oficial de verificación (opcional)'}
                 </label>
                 <textarea
                   rows={2}
@@ -642,20 +624,22 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                     else if (vDoc) setVDoc({ ...vDoc, qrValue: val });
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] font-mono-plate text-base sm:text-xs text-[#0F172A] focus:outline-none focus:border-[#0A2E5C] resize-none"
-                  placeholder="https://... (enlace de verificación impreso en tu documento)"
+                  placeholder="https://... (solo si deseas agregar un QR con enlace oficial)"
                 />
                 <p className="mt-1.5 text-[11px] text-[#526072] leading-relaxed">
-                  Un QR solo guarda texto o enlaces (no fotos). Si pegas el enlace oficial del documento, al escanearlo se abrirá esa página; si lo dejas vacío, el QR mostrará la ficha completa de datos. Para mostrar la imagen usa <strong>Modo Fiscalización</strong>.
+                  No es obligatorio: si subes una foto nítida del documento, su QR original ya podrá escanearse al ampliar la imagen.
                 </p>
               </div>
-              <DocumentQR value={qrPreviewValue} size={76} className="shrink-0 p-2" />
+              {hasPrimaryOfficialQr && (
+                <DocumentQR value={qrInputValue} size={76} className="shrink-0 p-2" />
+              )}
             </div>
 
             {!isLicense && vDoc?.type === 'prt' && (
               <div className="flex items-start justify-between gap-4 pt-3 border-t border-[#F1F5F9]">
                 <div className="flex-1 min-w-0">
                   <label className="block text-xs font-semibold text-[#334155] mb-1.5">
-                    Enlace oficial del QR — Emisiones Contaminantes (opcional)
+                    Enlace oficial — Emisiones Contaminantes (opcional)
                   </label>
                   <textarea
                     rows={2}
@@ -665,11 +649,13 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = (props) =
                     placeholder="https://... (enlace del certificado de gases)"
                   />
                 </div>
-                <DocumentQR
-                  value={secondaryQrPreviewValue}
-                  size={76}
-                  className="shrink-0 p-2"
-                />
+                {hasSecondaryOfficialQr && (
+                  <DocumentQR
+                    value={secondaryQrInputValue}
+                    size={76}
+                    className="shrink-0 p-2"
+                  />
+                )}
               </div>
             )}
           </div>
