@@ -113,10 +113,28 @@ export default function App() {
   const [adminError, setAdminError] = useState<string | null>(null);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
+  const createEmptyLicense = (): DriverLicense => ({
+    holderName: '',
+    rut: '',
+    classes: 'Clase B',
+    municipality: '',
+    issueDate: '',
+    expiryDate: '',
+    restrictions: '',
+    qrValue: '',
+    updatedAt: new Date().toISOString(),
+  });
+
+  useEffect(() => {
+    const win = window as unknown as { __markAppReady?: () => void };
+    win.__markAppReady?.();
+  }, []);
+
   useEffect(() => {
     let active = true;
     const fallbackTimer = window.setTimeout(() => {
       if (active) {
+        setLicense((prev) => prev ?? createEmptyLicense());
         setLoading(false);
       }
     }, 4000);
@@ -131,21 +149,14 @@ export default function App() {
       .catch((err) => {
         console.error('Error cargando almacenamiento local:', err);
         if (!active) return;
-        setLicense({
-          holderName: '',
-          rut: '',
-          classes: 'Clase B',
-          municipality: '',
-          issueDate: '',
-          expiryDate: '',
-          restrictions: '',
-          qrValue: '',
-          updatedAt: new Date().toISOString(),
-        });
+        setLicense((prev) => prev ?? createEmptyLicense());
       })
       .finally(() => {
         window.clearTimeout(fallbackTimer);
-        if (active) setLoading(false);
+        if (active) {
+          setLicense((prev) => prev ?? createEmptyLicense());
+          setLoading(false);
+        }
       });
 
     return () => {
@@ -163,31 +174,38 @@ export default function App() {
       }
     }, 2500);
 
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      async (user) => {
-        setAuthUser(user);
-        if (user) {
-          try {
-            const allowed = await verifyIsAdmin(user);
-            setIsAdmin(allowed);
-          } catch {
+    let unsubscribe: () => void = () => undefined;
+    try {
+      unsubscribe = onAuthStateChanged(
+        auth,
+        async (user) => {
+          setAuthUser(user);
+          if (user) {
+            try {
+              const allowed = await verifyIsAdmin(user);
+              setIsAdmin(allowed);
+            } catch {
+              setIsAdmin(false);
+            }
+          } else {
             setIsAdmin(false);
+            setShowAdminPanel(false);
           }
-        } else {
-          setIsAdmin(false);
-          setShowAdminPanel(false);
+          settled = true;
+          window.clearTimeout(authTimer);
+          setAuthReady(true);
+        },
+        () => {
+          settled = true;
+          window.clearTimeout(authTimer);
+          setAuthReady(true);
         }
-        settled = true;
-        window.clearTimeout(authTimer);
-        setAuthReady(true);
-      },
-      () => {
-        settled = true;
-        window.clearTimeout(authTimer);
-        setAuthReady(true);
-      }
-    );
+      );
+    } catch {
+      settled = true;
+      window.clearTimeout(authTimer);
+      setAuthReady(true);
+    }
     return () => {
       window.clearTimeout(authTimer);
       unsubscribe();
@@ -365,7 +383,7 @@ export default function App() {
 
   if (loading || !license || (!activation && !authReady)) {
     return (
-      <div className="min-h-dvh bg-[#F4F5F7] flex items-center justify-center p-6">
+      <div className="min-h-screen min-h-dvh bg-[#F4F5F7] flex items-center justify-center p-6">
         <div className="flex flex-col items-center text-center">
           <AppLogo size={64} className="mb-3" />
           <p className="text-lg font-extrabold tracking-tight text-[#0A2E5C]">Papeles al Día</p>
@@ -405,7 +423,7 @@ export default function App() {
     : null;
 
   return (
-    <div className="min-h-dvh bg-[#F4F5F7] text-[#0F172A] flex flex-col">
+    <div className="min-h-screen min-h-dvh bg-[#F4F5F7] text-[#0F172A] flex flex-col">
       {/* Top Bar — 3-zone contract on desktop, compact 56px on mobile */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E2E6EC] pt-safe">
         <div className="max-w-6xl mx-auto h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between gap-3 md:gap-8">

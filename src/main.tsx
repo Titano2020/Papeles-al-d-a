@@ -4,10 +4,6 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 
-// Clear boot recovery watchdog once JS bundle loads successfully
-const win = window as unknown as { __clearBootTimer?: () => void };
-win.__clearBootTimer?.();
-
 // Auto-recover if a newly deployed version replaced hashed JS chunks while the tab was open
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
@@ -47,11 +43,17 @@ if (import.meta.env.PROD) {
     .catch(() => undefined);
 }
 
+const win = window as unknown as { __showBootError?: (err: unknown) => void };
 const rootEl = document.getElementById('root');
 if (rootEl) {
-  createRoot(rootEl).render(
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  );
+  try {
+    createRoot(rootEl).render(
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    );
+  } catch (err) {
+    console.error('Error iniciando la app:', err);
+    win.__showBootError?.(err);
+  }
 }

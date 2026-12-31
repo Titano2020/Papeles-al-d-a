@@ -59,7 +59,7 @@ export const ActivationGate: React.FC<ActivationGateProps> = ({
   };
 
   return (
-    <div className="min-h-dvh bg-[#F4F5F7] flex flex-col justify-between px-4 py-6 sm:py-8 pt-safe pb-safe">
+    <div className="min-h-screen min-h-dvh bg-[#F4F5F7] flex flex-col justify-between px-4 py-6 sm:py-8 pt-safe pb-safe">
       <div className="flex-1 flex items-center justify-center">
         <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E6EC] p-6 sm:p-8 shadow-sm space-y-5">
           <div className="flex flex-col items-center text-center space-y-3">

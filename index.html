@@ -32,38 +32,125 @@
     </div>
     <script>
       (function () {
-        var timer = window.setTimeout(function () {
-          var btn = document.getElementById('boot-recover-btn');
-          var status = document.getElementById('boot-status');
-          if (!btn || !status) return;
-          status.textContent = 'La aplicación tardó más de lo normal en abrir. Toca para actualizar sin perder tus documentos.';
-          btn.style.display = 'inline-flex';
-          btn.style.alignItems = 'center';
-          btn.onclick = function () {
+        var ready = false;
+        var recoveryShown = false;
+
+        function runCacheRecovery(btn) {
+          if (btn) {
             btn.disabled = true;
             btn.textContent = 'Actualizando...';
-            var jobs = [];
-            if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
-              jobs.push(
-                navigator.serviceWorker.getRegistrations().then(function (regs) {
-                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
-                }).catch(function () {})
-              );
-            }
-            if ('caches' in window && caches.keys) {
-              jobs.push(
-                caches.keys().then(function (keys) {
-                  return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-                }).catch(function () {})
-              );
-            }
-            Promise.all(jobs).finally(function () {
-              var sep = window.location.search ? '&' : '?';
-              window.location.replace(window.location.pathname + window.location.search + sep + 'r=' + Date.now() + window.location.hash);
-            });
-          };
+          }
+          var jobs = [];
+          if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+            jobs.push(
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                return Promise.all(regs.map(function (r) { return r.unregister(); }));
+              }).catch(function () {})
+            );
+          }
+          if ('caches' in window && caches.keys) {
+            jobs.push(
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              }).catch(function () {})
+            );
+          }
+          Promise.all(jobs).finally(function () {
+            var sep = window.location.search ? '&' : '?';
+            window.location.replace(
+              window.location.pathname + window.location.search + sep + 'r=' + Date.now() + window.location.hash
+            );
+          });
+        }
+
+        function ensureRecoveryUI(message, detail) {
+          if (ready || recoveryShown) return;
+          recoveryShown = true;
+          var root = document.getElementById('root');
+          if (!root) return;
+          var btn = document.getElementById('boot-recover-btn');
+          var status = document.getElementById('boot-status');
+          if (!btn || !status) {
+            root.innerHTML =
+              '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;background:#F4F5F7;color:#0F172A;">' +
+              '<div style="font-size:18px;font-weight:800;color:#0A2E5C;">Papeles al Día</div>' +
+              '<div id="boot-status" style="margin-top:8px;max-width:360px;font-size:14px;line-height:1.5;color:#526072;"></div>' +
+              '<div id="boot-detail" style="margin-top:10px;max-width:360px;font-size:11px;color:#B91C1C;word-break:break-word;"></div>' +
+              '<button id="boot-recover-btn" type="button" style="margin-top:16px;min-height:44px;padding:0 18px;border:none;border-radius:12px;background:#0A2E5C;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Actualizar y recargar</button>' +
+              '</div>';
+            btn = document.getElementById('boot-recover-btn');
+            status = document.getElementById('boot-status');
+          }
+          if (status) status.textContent = message;
+          var detailEl = document.getElementById('boot-detail');
+          if (!detailEl && detail && status && status.parentNode) {
+            detailEl = document.createElement('div');
+            detailEl.id = 'boot-detail';
+            detailEl.style.cssText = 'margin-top:10px;max-width:360px;font-size:11px;color:#B91C1C;word-break:break-word;';
+            status.parentNode.insertBefore(detailEl, btn);
+          }
+          if (detailEl && detail) {
+            detailEl.textContent = String(detail).slice(0, 220);
+          }
+          if (btn) {
+            btn.style.display = 'inline-flex';
+            btn.style.alignItems = 'center';
+            btn.onclick = function () { runCacheRecovery(btn); };
+          }
+        }
+
+        function formatError(err) {
+          if (!err) return '';
+          if (typeof err === 'string') return err;
+          if (err.message) return err.message;
+          return String(err);
+        }
+
+        var timer = window.setTimeout(function () {
+          ensureRecoveryUI(
+            'La aplicación tardó más de lo normal en abrir. Toca para actualizar sin perder tus documentos.',
+            ''
+          );
         }, 5000);
-        window.__clearBootTimer = function () { window.clearTimeout(timer); };
+
+        window.addEventListener('error', function (event) {
+          if (ready) return;
+          var target = event && event.target;
+          if (target && target.tagName === 'SCRIPT' && target.src) {
+            ensureRecoveryUI(
+              'No se pudo cargar un archivo de la aplicación. Toca para actualizar sin perder tus documentos.',
+              'Archivo: ' + target.src
+            );
+            return;
+          }
+          if (event && (event.message || event.error)) {
+            ensureRecoveryUI(
+              'Ocurrió un problema al iniciar la aplicación. Toca para actualizar sin perder tus documentos.',
+              event.message || formatError(event.error)
+            );
+          }
+        }, true);
+
+        window.addEventListener('unhandledrejection', function (event) {
+          if (ready) return;
+          ensureRecoveryUI(
+            'Ocurrió un problema al iniciar la aplicación. Toca para actualizar sin perder tus documentos.',
+            formatError(event && event.reason)
+          );
+        });
+
+        window.__showBootError = function (err) {
+          ensureRecoveryUI(
+            'Ocurrió un problema al iniciar la aplicación. Toca para actualizar sin perder tus documentos.',
+            formatError(err)
+          );
+        };
+
+        window.__markAppReady = function () {
+          ready = true;
+          window.clearTimeout(timer);
+        };
+        window.__clearBootTimer = window.__markAppReady;
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
