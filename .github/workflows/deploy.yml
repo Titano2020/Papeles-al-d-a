@@ -27,10 +27,11 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Build for GitHub Pages
         env:
+          NODE_ENV: production
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
         run: npm run build
 
