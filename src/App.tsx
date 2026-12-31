@@ -5,13 +5,11 @@ import {
   CarFront,
   CreditCard,
   Edit3,
+  Eye,
   FileCheck2,
   FolderOpen,
   HardDrive,
-  Maximize2,
   Plus,
-  QrCode,
-  Shield,
   ShieldCheck,
   Trash2,
   Users,
@@ -23,6 +21,7 @@ import {
   BackupPayload,
   DOC_META,
   DriverLicense,
+  ExpiryInfo,
   FiscalDocType,
   Vehicle,
   VehicleDoc,
@@ -41,7 +40,6 @@ import { evaluateExpiry, formatDateCL, getPrtMonthForPatente } from './lib/dates
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { AppLogo } from './components/AppLogo';
 import { ChileanPlate } from './components/ChileanPlate';
-import { DocumentQR } from './components/DocumentQR';
 import { StatusIndicator } from './components/StatusIndicator';
 import { QRZoomModal, ZoomTarget } from './components/QRZoomModal';
 import { FiscalizacionMode } from './components/FiscalizacionMode';
@@ -61,7 +59,6 @@ import {
   StoredActivation,
   verifyIsAdmin,
 } from './lib/licensing';
-import { isOfficialUrl } from './lib/qr';
 
 type MainTab = 'documentos' | 'alertas' | 'licencia' | 'respaldo';
 
@@ -459,7 +456,7 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Admin shortcut (if admin), Install icon, and primary action */}
+          {/* Zone 3: Admin shortcut (if admin) and Install button */}
           <div className="flex items-center gap-2 shrink-0">
             {isAdmin && (
               <button
@@ -474,15 +471,6 @@ export default function App() {
               </button>
             )}
             <PWAInstallButton variant="icon" />
-            <button
-              type="button"
-              onClick={() => openFiscalizacion('permiso')}
-              disabled={!activeVehicle}
-              className="min-h-[40px] px-3.5 sm:px-4 rounded-xl bg-[#0A2E5C] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-[#0D3B73] active:scale-[0.98] disabled:opacity-40 transition-all whitespace-nowrap shrink-0"
-            >
-              <Shield className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Fiscalizar</span>
-            </button>
           </div>
         </div>
       </header>
@@ -495,10 +483,10 @@ export default function App() {
           </div>
         )}
         {activeTab === 'documentos' && (
-          <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
-            {/* Left column: Vehicle Garage & Active Summary */}
+          <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-5 lg:gap-6 items-start">
+            {/* Left column: Compact vehicle switcher */}
             <aside className="space-y-4">
-              <div className="bg-white rounded-2xl border border-[#E2E6EC] p-4 sm:p-5">
+              <div className="bg-white rounded-2xl border border-[#E2E6EC] p-4">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <h2 className="text-sm font-bold text-[#0F172A]">Mis vehículos</h2>
                   <button
@@ -506,24 +494,15 @@ export default function App() {
                     onClick={() => setVehicleModal({ open: true, vehicle: null })}
                     className="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold text-[#0A2E5C] hover:bg-[#F0F4F9] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Agregar</span>
                   </button>
                 </div>
 
                 {vehicles.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#CBD5E1] p-5 text-center space-y-3">
-                    <p className="text-sm text-[#526072]">No tienes vehículos guardados.</p>
-                    <button
-                      type="button"
-                      onClick={() => setVehicleModal({ open: true, vehicle: null })}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#0A2E5C] text-white text-xs font-semibold"
-                    >
-                      Agregar primer vehículo
-                    </button>
-                  </div>
+                  <p className="text-xs text-[#526072]">Aún no tienes vehículos guardados.</p>
                 ) : (
-                  <div className="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+                  <div className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-0.5 lg:pb-0">
                     {vehicles.map((v) => {
                       const active = v.id === activeVehicle?.id;
                       const worst = (['permiso', 'soap', 'prt'] as VehicleDocType[]).reduce<
@@ -540,7 +519,7 @@ export default function App() {
                           key={v.id}
                           type="button"
                           onClick={() => handleSelectVehicle(v.id)}
-                          className={`min-w-[210px] lg:min-w-0 lg:w-full text-left rounded-xl p-3.5 border transition-all shrink-0 ${
+                          className={`min-w-[168px] lg:min-w-0 lg:w-full text-left rounded-xl px-3.5 py-3 border transition-all shrink-0 ${
                             active
                               ? 'border-[#0A2E5C] bg-[#F0F4F9]'
                               : 'border-[#E2E6EC] bg-white hover:border-[#CBD5E1]'
@@ -566,12 +545,8 @@ export default function App() {
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-sm font-semibold text-[#0F172A] truncate">
+                          <p className="mt-0.5 text-xs font-medium text-[#334155] truncate">
                             {v.brand} {v.model}
-                          </p>
-                          <p className="text-xs text-[#526072] truncate">
-                            {v.year}
-                            {v.alias ? ` · ${v.alias}` : ''}
                           </p>
                         </button>
                       );
@@ -580,332 +555,221 @@ export default function App() {
                 )}
               </div>
 
-              {/* Compact install prompt in sidebar on desktop if eligible */}
               <div className="hidden lg:block">
                 <PWAInstallButton />
               </div>
             </aside>
 
-            {/* Right column: Active Vehicle Hero + 4 Vehicle Documents + License shortcut */}
-            <section className="space-y-5 min-w-0">
-              {activeVehicle && (
-                <>
-                  {/* Active vehicle overview card */}
-                  <div className="bg-white rounded-2xl border border-[#E2E6EC] p-5 sm:p-6">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="space-y-2 min-w-0">
-                        <ChileanPlate patente={activeVehicle.patente} size="md" />
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] leading-tight">
-                          {activeVehicle.brand} {activeVehicle.model}
-                        </h1>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#526072]">
-                          <span>{activeVehicle.year}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{activeVehicle.category}</span>
-                          {activeVehicle.color && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{activeVehicle.color}</span>
-                            </>
-                          )}
-                          {activeVehicle.commune && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{activeVehicle.commune}</span>
-                            </>
-                          )}
+            {/* Right column: Clean Document List with single Ver button per row */}
+            <section className="space-y-4 min-w-0">
+              {activeVehicle ? (() => {
+                const docRows: Array<{
+                  id: FiscalDocType;
+                  title: string;
+                  icon: React.ComponentType<{ className?: string }>;
+                  info: ExpiryInfo;
+                  dateLabel?: string;
+                  hasPhoto: boolean;
+                  photoNote?: string;
+                }> = [
+                  ...DOC_ORDER.map((docType) => {
+                    const doc = activeVehicle.docs[docType];
+                    const meta = DOC_META[docType];
+                    const info = evaluateExpiry(doc.expiryDate, settings.alertDays, !meta.hasExpiry);
+                    const hasPhoto =
+                      docType === 'prt'
+                        ? Boolean(doc.imageDataUrl && doc.backImageDataUrl)
+                        : Boolean(doc.imageDataUrl);
+                    const photoNote =
+                      docType === 'prt'
+                        ? !doc.imageDataUrl && !doc.backImageDataUrl
+                          ? 'Sin fotos'
+                          : !doc.imageDataUrl
+                            ? 'Falta revisión'
+                            : !doc.backImageDataUrl
+                              ? 'Falta emisiones'
+                              : undefined
+                        : !doc.imageDataUrl
+                          ? 'Sin foto'
+                          : undefined;
+                    const dateLabel = meta.hasExpiry
+                      ? doc.expiryDate
+                        ? formatDateCL(doc.expiryDate)
+                        : undefined
+                      : doc.issueDate
+                        ? `Insc. ${formatDateCL(doc.issueDate)}`
+                        : undefined;
+                    return {
+                      id: docType as FiscalDocType,
+                      title: meta.title,
+                      icon: DOC_ICONS[docType],
+                      info,
+                      dateLabel,
+                      hasPhoto,
+                      photoNote,
+                    };
+                  }),
+                  {
+                    id: 'licencia',
+                    title: 'Licencia de Conducir',
+                    icon: CreditCard,
+                    info: evaluateExpiry(license.expiryDate, settings.alertDays, false),
+                    dateLabel: license.expiryDate ? formatDateCL(license.expiryDate) : undefined,
+                    hasPhoto: Boolean(license.frontImageDataUrl),
+                    photoNote: !license.frontImageDataUrl ? 'Sin foto' : undefined,
+                  },
+                ];
+
+                const expiredCount = docRows.filter((r) => r.info.status === 'vencido').length;
+                const soonCount = docRows.filter((r) => r.info.status === 'por_vencer').length;
+                const missingPhotosCount = docRows.filter((r) => !r.hasPhoto).length;
+                const summaryParts: string[] = [];
+                if (expiredCount > 0) {
+                  summaryParts.push(expiredCount === 1 ? '1 vencido' : `${expiredCount} vencidos`);
+                }
+                if (soonCount > 0) {
+                  summaryParts.push(soonCount === 1 ? '1 por vencer' : `${soonCount} por vencer`);
+                }
+                if (expiredCount === 0 && soonCount === 0) {
+                  summaryParts.push('Todo al día');
+                }
+                if (missingPhotosCount > 0) {
+                  summaryParts.push(
+                    missingPhotosCount === 1 ? 'Falta 1 foto' : `Faltan ${missingPhotosCount} fotos`
+                  );
+                }
+
+                return (
+                  <div className="bg-white rounded-2xl border border-[#E2E6EC] overflow-hidden">
+                    {/* Compact vehicle anchor header */}
+                    <div className="px-4 sm:px-6 py-4 border-b border-[#E2E6EC] flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <ChileanPlate patente={activeVehicle.patente} size="sm" />
+                        <div className="min-w-0">
+                          <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0F172A] truncate leading-tight">
+                            {activeVehicle.brand} {activeVehicle.model}
+                          </h1>
+                          <p className="mt-0.5 text-xs text-[#526072] truncate">
+                            {activeVehicle.year}
+                            {getPrtMonthForPatente(activeVehicle.patente)
+                              ? ` · PRT: ${getPrtMonthForPatente(activeVehicle.patente)}`
+                              : ''}
+                          </p>
                         </div>
-                        <p className="text-xs text-[#64748B]">
-                          Propietario: {activeVehicle.ownerName}
-                          {activeVehicle.ownerRut ? ` · ${activeVehicle.ownerRut}` : ''}
-                          {getPrtMonthForPatente(activeVehicle.patente)
-                            ? ` · PRT habitual: ${getPrtMonthForPatente(activeVehicle.patente)}`
-                            : ''}
-                        </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => setVehicleModal({ open: true, vehicle: activeVehicle })}
-                          className="min-h-[44px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 hover:bg-[#F8FAFC] transition-colors whitespace-nowrap"
+                          className="min-h-[40px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 hover:bg-[#F8FAFC] transition-colors whitespace-nowrap"
+                          aria-label="Editar datos del vehículo"
                         >
-                          <Edit3 className="w-4 h-4" />
+                          <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Editar</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setVehicleToDelete(activeVehicle)}
-                          className="min-h-[44px] px-3.5 rounded-xl border border-[#FECACA] bg-white text-xs font-semibold text-[#B91C1C] inline-flex items-center gap-1.5 hover:bg-[#FEF2F2] transition-colors whitespace-nowrap"
+                          className="min-h-[40px] min-w-[40px] rounded-xl border border-[#FECACA] bg-white text-[#B91C1C] inline-flex items-center justify-center hover:bg-[#FEF2F2] transition-colors shrink-0"
+                          aria-label="Eliminar vehículo"
+                          title="Eliminar vehículo"
                         >
-                          <Trash2 className="w-4 h-4" />
-                          <span>Eliminar</span>
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
-                  </div>
 
-                  {/* 4 Vehicle Documents Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {DOC_ORDER.map((docType) => {
-                      const doc = activeVehicle.docs[docType];
-                      const meta = DOC_META[docType];
-                      const Icon = DOC_ICONS[docType];
-                      const info = evaluateExpiry(doc.expiryDate, settings.alertDays, !meta.hasExpiry);
+                    {/* Quiet 1-line status summary */}
+                    <div className="px-4 sm:px-6 py-2.5 bg-[#F8FAFC] border-b border-[#E2E6EC] flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#334155]">
+                        Documentos guardados
+                      </span>
+                      <span
+                        className={`text-xs font-semibold tabular-nums ${
+                          expiredCount > 0
+                            ? 'text-[#B91C1C]'
+                            : soonCount > 0
+                              ? 'text-[#B45309]'
+                              : 'text-[#047857]'
+                        }`}
+                      >
+                        {summaryParts.join(' · ')}
+                      </span>
+                    </div>
 
-                      return (
-                        <article
-                          key={docType}
-                          className="bg-white rounded-2xl border border-[#E2E6EC] p-5 flex flex-col justify-between gap-4 hover:border-[#CBD5E1] transition-colors"
-                        >
-                          <div className="space-y-3">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2 text-[#0A2E5C]">
-                                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                                  <h3 className="text-base font-bold text-[#0F172A] truncate">
-                                    {meta.title}
-                                  </h3>
-                                </div>
-                                <div className="mt-1.5">
-                                  <StatusIndicator info={info} />
-                                </div>
-                              </div>
-
-                              {isOfficialUrl(doc.qrValue) && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setZoomTarget({
-                                      mode: 'qr',
-                                      title: meta.title,
-                                      subtitle: `${activeVehicle.patente} · ${doc.folio || meta.shortTitle}`,
-                                      qrValue: doc.qrValue,
-                                    })
-                                  }
-                                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#F8FAFC] text-[#0A2E5C] hover:border-[#0A2E5C] transition-colors shrink-0"
-                                  aria-label={`Ver QR oficial de ${meta.title}`}
+                    {/* Unified clean list of 5 documents */}
+                    <ul className="divide-y divide-[#E2E6EC]">
+                      {docRows.map((row) => {
+                        const Icon = row.icon;
+                        const iconTone =
+                          row.info.status === 'vencido'
+                            ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                            : row.info.status === 'por_vencer'
+                              ? 'bg-[#FFFBEB] text-[#B45309]'
+                              : 'bg-[#F0F4F9] text-[#0A2E5C]';
+                        return (
+                          <li key={row.id}>
+                            <div
+                              className="px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                              onClick={() => openFiscalizacion(row.id)}
+                            >
+                              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                <div
+                                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconTone}`}
                                 >
-                                  <QrCode className="w-5 h-5" />
-                                </button>
-                              )}
-                            </div>
-
-                            <dl className="divide-y divide-[#F1F5F9] text-sm">
-                              <div className="py-2 flex justify-between gap-3">
-                                <dt className="text-[#526072] shrink-0">{meta.issuerLabel}</dt>
-                                <dd className="font-medium text-[#0F172A] text-right truncate">
-                                  {doc.issuer || 'Sin registrar'}
-                                </dd>
-                              </div>
-                              <div className="py-2 flex justify-between gap-3">
-                                <dt className="text-[#526072] shrink-0">{meta.folioLabel}</dt>
-                                <dd className="font-mono-plate font-medium text-[#0F172A] text-right truncate tabular-nums">
-                                  {doc.folio || '—'}
-                                </dd>
-                              </div>
-                              {docType === 'prt' && (
-                                <div className="py-2 flex justify-between gap-3">
-                                  <dt className="text-[#526072] shrink-0">
-                                    Cert. Emisiones
-                                  </dt>
-                                  <dd className="font-mono-plate font-medium text-[#0F172A] text-right truncate tabular-nums">
-                                    {doc.secondaryFolio || '—'}
-                                  </dd>
+                                  <Icon className="w-5 h-5" aria-hidden="true" />
                                 </div>
-                              )}
-                              <div className="py-2 flex justify-between gap-3">
-                                <dt className="text-[#526072] shrink-0">
-                                  {meta.hasExpiry ? 'Vence' : 'Inscripción'}
-                                </dt>
-                                <dd className="font-mono-plate font-semibold text-[#0F172A] text-right tabular-nums">
-                                  {meta.hasExpiry
-                                    ? formatDateCL(doc.expiryDate)
-                                    : formatDateCL(doc.issueDate)}
-                                </dd>
-                              </div>
-                            </dl>
-
-                            {docType === 'prt' ? (
-                              <div className="space-y-2">
-                                <p className="text-[11px] font-medium text-[#526072]">
-                                  Incluye 2 certificados: Revisión Técnica y Emisiones Contaminantes
-                                </p>
-                                {(doc.imageDataUrl || doc.backImageDataUrl) && (
-                                  <div className="grid grid-cols-2 gap-2">
-                                    {doc.imageDataUrl && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setZoomTarget({
-                                            mode: 'image',
-                                            title: 'Certificado de Revisión Técnica',
-                                            subtitle: `${activeVehicle.patente} · ${doc.folio || 'PRT'}`,
-                                            imageUrl: doc.imageDataUrl,
-                                          })
-                                        }
-                                        className="relative rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC]"
-                                      >
-                                        <img
-                                          src={doc.imageDataUrl}
-                                          alt="Certificado de Revisión Técnica"
-                                          className="w-full h-24 object-cover"
-                                        />
-                                        <span className="absolute bottom-1.5 left-1.5 right-1.5 px-2 py-0.5 rounded bg-[#0F172A]/80 text-white text-[10px] font-semibold truncate text-center">
-                                          Revisión
+                                <div className="min-w-0 flex-1">
+                                  <h2 className="text-sm sm:text-base font-bold text-[#0F172A] truncate leading-snug">
+                                    {row.title}
+                                  </h2>
+                                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                    <StatusIndicator info={row.info} />
+                                    {row.dateLabel && (
+                                      <>
+                                        <span className="text-xs text-[#CBD5E1]" aria-hidden="true">
+                                          ·
                                         </span>
-                                      </button>
+                                        <span className="text-xs font-mono-plate text-[#526072] tabular-nums whitespace-nowrap">
+                                          {row.dateLabel}
+                                        </span>
+                                      </>
                                     )}
-                                    {doc.backImageDataUrl && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setZoomTarget({
-                                            mode: 'image',
-                                            title: 'Certificado de Emisiones Contaminantes',
-                                            subtitle: `${activeVehicle.patente} · ${doc.secondaryFolio || 'Gases'}`,
-                                            imageUrl: doc.backImageDataUrl,
-                                          })
-                                        }
-                                        className="relative rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC]"
-                                      >
-                                        <img
-                                          src={doc.backImageDataUrl}
-                                          alt="Certificado de Emisiones Contaminantes"
-                                          className="w-full h-24 object-cover"
-                                        />
-                                        <span className="absolute bottom-1.5 left-1.5 right-1.5 px-2 py-0.5 rounded bg-[#0F172A]/80 text-white text-[10px] font-semibold truncate text-center">
-                                          Emisiones
+                                    {row.photoNote && (
+                                      <>
+                                        <span className="text-xs text-[#CBD5E1]" aria-hidden="true">
+                                          ·
                                         </span>
-                                      </button>
+                                        <span className="text-xs font-medium text-[#64748B] whitespace-nowrap">
+                                          {row.photoNote}
+                                        </span>
+                                      </>
                                     )}
                                   </div>
-                                )}
+                                </div>
                               </div>
-                            ) : (
-                              doc.imageDataUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setZoomTarget({
-                                      mode: 'image',
-                                      title: meta.title,
-                                      subtitle: activeVehicle.patente,
-                                      imageUrl: doc.imageDataUrl,
-                                    })
-                                  }
-                                  className="w-full relative rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC]"
-                                >
-                                  <img
-                                    src={doc.imageDataUrl}
-                                    alt={meta.title}
-                                    className="w-full h-28 object-cover"
-                                  />
-                                  <span className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-[#0F172A]/80 text-white text-[11px] font-semibold inline-flex items-center gap-1">
-                                    <Maximize2 className="w-3 h-3" />
-                                    Ver foto
-                                  </span>
-                                </button>
-                              )
-                            )}
-                          </div>
 
-                          <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#F1F5F9]">
-                            <button
-                              type="button"
-                              onClick={() => openFiscalizacion(docType)}
-                              className="min-h-[42px] px-3 rounded-xl bg-[#F0F4F9] text-xs font-semibold text-[#0A2E5C] inline-flex items-center justify-center gap-1.5 hover:bg-[#E2E8F0] transition-colors whitespace-nowrap"
-                            >
-                              <Maximize2 className="w-3.5 h-3.5" />
-                              <span>Mostrar</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setEditingDoc({ vehicleId: activeVehicle.id, docType })
-                              }
-                              className="min-h-[42px] px-3 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] inline-flex items-center justify-center gap-1.5 hover:bg-[#F8FAFC] transition-colors whitespace-nowrap"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                              <span>Editar / Cambiar</span>
-                            </button>
-                          </div>
-                        </article>
-                      );
-                    })}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openFiscalizacion(row.id);
+                                }}
+                                className="min-h-[44px] px-4 rounded-xl bg-[#0A2E5C] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#0D3B73] active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
+                                aria-label={`Ver ${row.title}`}
+                              >
+                                <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>Ver</span>
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
-
-                  {/* Shared Driver License quick strip */}
-                  <div className="bg-white rounded-2xl border border-[#E2E6EC] p-5 flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-4 min-w-0">
-                      {license.frontImageDataUrl ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setZoomTarget({
-                              mode: 'image',
-                              title: 'Licencia de Conducir (Frontal)',
-                              subtitle: `${license.rut} · ${license.classes}`,
-                              imageUrl: license.frontImageDataUrl,
-                            })
-                          }
-                          className="w-20 h-14 rounded-xl overflow-hidden border border-[#E2E6EC] bg-[#F8FAFC] shrink-0"
-                          aria-label="Ampliar foto frontal de licencia"
-                        >
-                          <img
-                            src={license.frontImageDataUrl}
-                            alt="Licencia frontal"
-                            className="w-full h-full object-cover"
-                          />
-                        </button>
-                      ) : isOfficialUrl(license.qrValue) ? (
-                        <DocumentQR
-                          value={license.qrValue}
-                          size={68}
-                          onZoom={() =>
-                            setZoomTarget({
-                              mode: 'qr',
-                              title: 'Licencia de Conducir',
-                              subtitle: `${license.rut} · ${license.classes}`,
-                              qrValue: license.qrValue,
-                            })
-                          }
-                          className="p-2 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-12 h-12 rounded-xl bg-[#F0F4F9] text-[#0A2E5C] flex items-center justify-center shrink-0">
-                          <CreditCard className="w-6 h-6" aria-hidden="true" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <h3 className="text-base font-bold text-[#0F172A]">
-                          Licencia de Conducir
-                        </h3>
-                        <p className="text-xs text-[#526072] truncate">
-                          {license.holderName} · {license.classes} · Control{' '}
-                          <span className="font-mono-plate tabular-nums">
-                            {formatDateCL(license.expiryDate)}
-                          </span>
-                        </p>
-                        <div className="mt-1.5">
-                          <StatusIndicator
-                            info={evaluateExpiry(license.expiryDate, settings.alertDays)}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('licencia')}
-                      className="min-h-[44px] px-4 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] transition-colors whitespace-nowrap"
-                    >
-                      Ver respaldo
-                    </button>
-                  </div>
-                </>
-              )}
-              {!activeVehicle && (
+                );
+              })() : (
                 <div className="bg-white rounded-2xl border border-[#E2E6EC] p-8 sm:p-10 text-center space-y-4">
                   <CarFront className="w-10 h-10 text-[#94A3B8] mx-auto" aria-hidden="true" />
                   <div className="space-y-1">
@@ -913,7 +777,7 @@ export default function App() {
                       No tienes vehículos guardados
                     </h2>
                     <p className="text-sm text-[#526072]">
-                      Agrega tu primer vehículo para guardar su Permiso de Circulación, SOAP, Revisión Técnica y Padrón en este dispositivo.
+                      Agrega tu primer vehículo para guardar su Permiso de Circulación, SOAP, Revisión Técnica y Padrón en este celular.
                     </p>
                   </div>
                   <button
@@ -1029,6 +893,14 @@ export default function App() {
           alertDays={settings.alertDays}
           initialDoc={fiscalState.doc}
           onSelectVehicle={handleSelectVehicle}
+          onEditDoc={(doc) => {
+            setFiscalState({ ...fiscalState, open: false });
+            if (doc === 'licencia') {
+              setEditingLicense(true);
+            } else {
+              setEditingDoc({ vehicleId: activeVehicle.id, docType: doc });
+            }
+          }}
           onClose={() => setFiscalState({ ...fiscalState, open: false })}
         />
       )}

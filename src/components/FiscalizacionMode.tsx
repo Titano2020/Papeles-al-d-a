@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   CarFront,
   CreditCard,
+  Edit3,
   FileCheck2,
   Maximize2,
   ShieldCheck,
@@ -34,6 +35,7 @@ interface FiscalizacionModeProps {
   alertDays: number;
   initialDoc?: FiscalDocType;
   onSelectVehicle: (id: string) => void;
+  onEditDoc?: (doc: FiscalDocType) => void;
   onClose: () => void;
 }
 
@@ -52,6 +54,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
   alertDays,
   initialDoc = 'permiso',
   onSelectVehicle,
+  onEditDoc,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<FiscalDocType>(initialDoc);
@@ -158,23 +161,23 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
       style={{ '--fiscal-brightness': highBrightness ? 1.06 : 1 } as React.CSSProperties}
       role="dialog"
       aria-modal="true"
-      aria-label="Modo Fiscalización"
+      aria-label="Vista rápida de documentos"
     >
       {/* Clean single-row header — zero clutter */}
-      <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#0F172A]/12 bg-white pt-safe shrink-0">
-        <div className="min-w-0 flex items-center gap-3">
+      <header className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#0F172A]/12 bg-white pt-safe shrink-0">
+        <div className="min-w-0 flex items-center gap-2.5">
           <button
             type="button"
             onClick={onClose}
             className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#CBD5E1] bg-white text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0"
-            aria-label="Salir de Fiscalización"
+            aria-label="Volver a la lista"
           >
             <X className="w-5 h-5" />
           </button>
-          <AppLogo size={32} />
+          <AppLogo size={30} />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold text-[#526072] leading-tight">
-              Modo Fiscalización
+              {activeVehicle.patente}
             </p>
             <p className="text-sm font-bold text-[#0F172A] truncate leading-tight">
               {activeVehicle.brand} {activeVehicle.model}
@@ -182,19 +185,33 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setHighBrightness((v) => !v)}
-          className={`min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-            highBrightness
-              ? 'border-[#0A2E5C] bg-[#0A2E5C] text-white'
-              : 'border-[#CBD5E1] bg-white text-[#0F172A]'
-          }`}
-          aria-pressed={highBrightness}
-        >
-          <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Brillo</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onEditDoc && (
+            <button
+              type="button"
+              onClick={() => onEditDoc(activeTab)}
+              className="min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] transition-colors whitespace-nowrap shrink-0"
+              aria-label={`Editar ${displayTitle}`}
+            >
+              <Edit3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Editar</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setHighBrightness((v) => !v)}
+            className={`min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              highBrightness
+                ? 'border-[#0A2E5C] bg-[#0A2E5C] text-white'
+                : 'border-[#CBD5E1] bg-white text-[#0F172A]'
+            }`}
+            aria-pressed={highBrightness}
+            aria-label="Ajustar brillo de pantalla"
+          >
+            <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Brillo</span>
+          </button>
+        </div>
       </header>
 
       {/* Optional compact multi-vehicle switcher */}
@@ -403,13 +420,25 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-7 text-center space-y-1.5">
-                <p className="text-sm font-semibold text-[#0F172A]">
-                  Sin foto adjunta de {displayTitle}
-                </p>
-                <p className="text-xs text-[#526072]">
-                  Sube una foto nítida desde <strong>Editar / Cambiar</strong> para mostrar el documento completo y su QR original aquí.
-                </p>
+              <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-7 text-center space-y-3">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    Sin foto adjunta de {displayTitle}
+                  </p>
+                  <p className="text-xs text-[#526072]">
+                    Sube una foto nítida para mostrar el documento completo y su QR original aquí.
+                  </p>
+                </div>
+                {onEditDoc && (
+                  <button
+                    type="button"
+                    onClick={() => onEditDoc(activeTab)}
+                    className="min-h-[44px] px-4 rounded-xl bg-[#0A2E5C] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#0D3B73] transition-colors"
+                  >
+                    <Edit3 className="w-4 h-4" aria-hidden="true" />
+                    <span>Agregar foto / editar datos</span>
+                  </button>
+                )}
               </div>
             )}
           </section>
@@ -514,7 +543,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
 
           {wakeActive && (
             <p className="text-center text-[11px] text-[#64748B]">
-              Pantalla activa durante la fiscalización
+              Pantalla activa mientras ves tus documentos
             </p>
           )}
         </div>
@@ -523,7 +552,7 @@ export const FiscalizacionMode: React.FC<FiscalizacionModeProps> = ({
       {/* Bottom 5-document thumb switcher */}
       <nav
         className="border-t border-[#0F172A]/12 bg-white pb-safe shrink-0"
-        aria-label="Cambiar documento en fiscalización"
+        aria-label="Cambiar documento"
       >
         <div className="max-w-2xl mx-auto grid grid-cols-5">
           {FISCAL_TABS.map((tab) => {

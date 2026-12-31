@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Camera, Edit3, Maximize2, Shield } from 'lucide-react';
+import { Camera, Edit3, Eye, Maximize2 } from 'lucide-react';
 import { DriverLicense } from '../types';
 import { evaluateExpiry, formatDateCL } from '../lib/dates';
 import { isOfficialUrl } from '../lib/qr';
@@ -53,10 +53,10 @@ export const LicenseView: React.FC<LicenseViewProps> = ({
             <button
               type="button"
               onClick={onFiscalizar}
-              className="min-h-[44px] px-3.5 rounded-xl bg-[#0A2E5C] text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:bg-[#0D3B73] transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-4 rounded-xl bg-[#0A2E5C] text-xs font-semibold text-white inline-flex items-center gap-1.5 hover:bg-[#0D3B73] transition-colors whitespace-nowrap"
             >
-              <Shield className="w-4 h-4" />
-              <span>Fiscalizar</span>
+              <Eye className="w-4 h-4" aria-hidden="true" />
+              <span>Ver</span>
             </button>
           </div>
         </div>
