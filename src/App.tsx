@@ -114,32 +114,84 @@ export default function App() {
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    const fallbackTimer = window.setTimeout(() => {
+      if (active) {
+        setLoading(false);
+      }
+    }, 4000);
+
     loadInitialState()
       .then((state) => {
+        if (!active) return;
         setVehicles(state.vehicles);
         setLicense(state.license);
         setSettings(state.settings);
       })
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        console.error('Error cargando almacenamiento local:', err);
+        if (!active) return;
+        setLicense({
+          holderName: '',
+          rut: '',
+          classes: 'Clase B',
+          municipality: '',
+          issueDate: '',
+          expiryDate: '',
+          restrictions: '',
+          qrValue: '',
+          updatedAt: new Date().toISOString(),
+        });
+      })
+      .finally(() => {
+        window.clearTimeout(fallbackTimer);
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      window.clearTimeout(fallbackTimer);
+    };
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setAuthUser(user);
-      if (user) {
-        try {
-          const allowed = await verifyIsAdmin(user);
-          setIsAdmin(allowed);
-        } catch {
-          setIsAdmin(false);
-        }
-      } else {
-        setIsAdmin(false);
-        setShowAdminPanel(false);
+    let settled = false;
+    const authTimer = window.setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        setAuthReady(true);
       }
-      setAuthReady(true);
-    });
-    return unsubscribe;
+    }, 2500);
+
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      async (user) => {
+        setAuthUser(user);
+        if (user) {
+          try {
+            const allowed = await verifyIsAdmin(user);
+            setIsAdmin(allowed);
+          } catch {
+            setIsAdmin(false);
+          }
+        } else {
+          setIsAdmin(false);
+          setShowAdminPanel(false);
+        }
+        settled = true;
+        window.clearTimeout(authTimer);
+        setAuthReady(true);
+      },
+      () => {
+        settled = true;
+        window.clearTimeout(authTimer);
+        setAuthReady(true);
+      }
+    );
+    return () => {
+      window.clearTimeout(authTimer);
+      unsubscribe();
+    };
   }, []);
 
   // Silent background revocation check when online (never blocks offline usage)

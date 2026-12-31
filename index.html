@@ -21,7 +21,51 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body class="bg-[#F4F5F7] text-[#0F172A] antialiased selection:bg-[#0A2E5C] selection:text-white">
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;text-align:center;background:#F4F5F7;color:#0F172A;">
+        <div style="font-size:18px;font-weight:800;color:#0A2E5C;">Papeles al Día</div>
+        <div id="boot-status" style="margin-top:8px;font-size:14px;color:#526072;">Cargando aplicación...</div>
+        <button id="boot-recover-btn" type="button" style="display:none;margin-top:16px;min-height:44px;padding:0 18px;border:none;border-radius:12px;background:#0A2E5C;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">
+          Actualizar y recargar
+        </button>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var timer = window.setTimeout(function () {
+          var btn = document.getElementById('boot-recover-btn');
+          var status = document.getElementById('boot-status');
+          if (!btn || !status) return;
+          status.textContent = 'La aplicación tardó más de lo normal en abrir. Toca para actualizar sin perder tus documentos.';
+          btn.style.display = 'inline-flex';
+          btn.style.alignItems = 'center';
+          btn.onclick = function () {
+            btn.disabled = true;
+            btn.textContent = 'Actualizando...';
+            var jobs = [];
+            if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+              jobs.push(
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                }).catch(function () {})
+              );
+            }
+            if ('caches' in window && caches.keys) {
+              jobs.push(
+                caches.keys().then(function (keys) {
+                  return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                }).catch(function () {})
+              );
+            }
+            Promise.all(jobs).finally(function () {
+              var sep = window.location.search ? '&' : '?';
+              window.location.replace(window.location.pathname + window.location.search + sep + 'r=' + Date.now() + window.location.hash);
+            });
+          };
+        }, 5000);
+        window.__clearBootTimer = function () { window.clearTimeout(timer); };
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
