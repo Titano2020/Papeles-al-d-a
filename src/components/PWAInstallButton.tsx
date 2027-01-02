@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Download, MoreVertical, Share, Smartphone, X } from 'lucide-react';
-import { usePWAInstall } from '../hooks/usePWAInstall';
+import { PUBLIC_APP_URL, usePWAInstall } from '../hooks/usePWAInstall';
 import { AppLogo } from './AppLogo';
 
 interface PWAInstallButtonProps {
@@ -12,7 +12,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   variant = 'button',
   showBackupWarning = true,
 }) => {
-  const { isInstallable, isInstalled, isIOS, isAndroid, isInAppBrowser, install } = usePWAInstall();
+  const { isInstallable, isInstalled, isIOS, isAndroid, isInAppBrowser, isPreviewHost, install } =
+    usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
   // Hide only once the app is already installed and running standalone
@@ -124,6 +125,25 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             </div>
 
             <div className="mt-5 space-y-4">
+              {isPreviewHost && (
+                <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5 text-xs text-[#92400E] space-y-2 leading-relaxed">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>
+                      Estás en el <strong>enlace de prueba de Google AI Studio</strong>. Para instalar con el logo de <strong>Papeles al Día</strong>, abre primero la app oficial.
+                    </span>
+                  </div>
+                  <a
+                    href={PUBLIC_APP_URL}
+                    target="_top"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[38px] px-3 rounded-lg bg-[#0A2E5C] text-white text-xs font-semibold inline-flex items-center justify-center hover:bg-[#0D3B73] transition-colors"
+                  >
+                    Abrir app oficial
+                  </a>
+                </div>
+              )}
+
               {isInAppBrowser && (
                 <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5 text-xs text-[#92400E] flex items-start gap-2 leading-relaxed">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />

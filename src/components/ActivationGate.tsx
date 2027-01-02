@@ -16,7 +16,7 @@ import {
   StoredActivation,
 } from '../lib/licensing';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { usePWAInstall } from '../hooks/usePWAInstall';
+import { PUBLIC_APP_URL, usePWAInstall } from '../hooks/usePWAInstall';
 
 interface ActivationGateProps {
   revokedMessage?: string | null;
@@ -34,7 +34,7 @@ export const ActivationGate: React.FC<ActivationGateProps> = ({
   adminError,
 }) => {
   const isOnline = useOnlineStatus();
-  const { isInstalled, isInAppBrowser, isIOS } = usePWAInstall();
+  const { isInstalled, isInAppBrowser, isIOS, isPreviewHost } = usePWAInstall();
   const [codeInput, setCodeInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(revokedMessage ?? null);
@@ -87,7 +87,29 @@ export const ActivationGate: React.FC<ActivationGateProps> = ({
             </div>
           )}
 
-          {!isInstalled && (
+          {!isInstalled && isPreviewHost && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs text-[#92400E] space-y-2.5 leading-relaxed"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  Estás viendo el <strong>enlace de prueba de Google AI Studio</strong>. Si instalas desde aquí, tu celular guardará el logo de Google AI Studio en vez del logo de <strong>Papeles al Día</strong>.
+                </span>
+              </div>
+              <a
+                href={PUBLIC_APP_URL}
+                target="_top"
+                rel="noopener noreferrer"
+                className="w-full min-h-[42px] px-3 rounded-xl bg-[#0A2E5C] text-white text-xs font-semibold inline-flex items-center justify-center hover:bg-[#0D3B73] transition-colors"
+              >
+                Abrir app oficial para instalar
+              </a>
+            </div>
+          )}
+
+          {!isInstalled && !isPreviewHost && (
             <div className="rounded-xl border border-[#BFDBFE] bg-[#F0F6FF] p-4 space-y-3">
               <div className="space-y-1">
                 <p className="text-xs font-extrabold uppercase tracking-wide text-[#0A2E5C]">

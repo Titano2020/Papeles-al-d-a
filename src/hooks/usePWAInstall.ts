@@ -35,6 +35,7 @@ export function usePWAInstall() {
   const [isIOS, setIsIOS] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
   const [isInAppBrowser, setIsInAppBrowser] = useState(false);
+  const [isPreviewHost, setIsPreviewHost] = useState(false);
 
   useEffect(() => {
     const checkStandalone = () =>
@@ -49,6 +50,15 @@ export function usePWAInstall() {
     setIsInAppBrowser(
       /fban|fbav|instagram|whatsapp|line\/|twitter|snapchat|tiktok|micromessenger|\bwv\b/.test(ua)
     );
+
+    const host = window.location.hostname.toLowerCase();
+    let inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch {
+      inIframe = true;
+    }
+    setIsPreviewHost(host.endsWith('.run.app') || inIframe);
 
     const sync = () => {
       setDeferredPrompt(cachedDeferredPrompt);
@@ -97,6 +107,9 @@ export function usePWAInstall() {
     isIOS,
     isAndroid,
     isInAppBrowser,
+    isPreviewHost,
     install,
   };
 }
+
+export const PUBLIC_APP_URL = 'https://titano2020.github.io/Papeles-al-d-a/';
