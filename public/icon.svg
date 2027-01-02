@@ -1,9 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="124" fill="#0A2E5C"/>
-  <rect x="88" y="104" width="336" height="304" rx="52" fill="#FFFFFF"/>
-  <path d="M140 104H372C400.72 104 424 127.28 424 156V184H88V156C88 127.28 111.28 104 140 104Z" fill="#C8102E"/>
-  <path d="M145.6 120.8L151.6 136.8H168.4L154.8 146.8L160 162.8L145.6 153.2L131.2 162.8L136.4 146.8L122.8 136.8H139.6L145.6 120.8Z" fill="#FFFFFF"/>
-  <rect x="200" y="134.4" width="96" height="19.2" rx="9.6" fill="#FFFFFF" opacity="0.9"/>
-  <rect x="320" y="134.4" width="56" height="19.2" rx="9.6" fill="#FFFFFF" opacity="0.65"/>
-  <path d="M168 297.6L228.8 356L348 233.6" fill="none" stroke="#059669" stroke-width="43.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" fill="#052D5E"/>
+  <path d="M256 84L398 134V250C398 338 338 400 256 432C174 400 114 338 114 250V134L256 84Z" fill="#FFFFFF"/>
+  <path d="M138 150L256 108L374 150V248C374 322 324 375 256 403C188 375 138 322 138 248V150Z" fill="none" stroke="#052D5E" stroke-width="18"/>
+  <path d="M148 154L256 116L364 154V174L256 136L148 174V154Z" fill="#C8102E"/>
+  <path d="M188 214C194 198 206 188 224 188H288C306 188 318 198 324 214L336 244H176L188 214Z" fill="#052D5E"/>
+  <rect x="174" y="238" width="164" height="58" rx="14" fill="#052D5E"/>
+  <rect x="184" y="294" width="32" height="22" rx="6" fill="#052D5E"/>
+  <rect x="296" y="294" width="32" height="22" rx="6" fill="#052D5E"/>
+  <path d="M204 202H308L318 228H194L204 202Z" fill="#FFFFFF"/>
+  <rect x="188" y="252" width="28" height="14" rx="5" fill="#FFFFFF"/>
+  <rect x="296" y="252" width="28" height="14" rx="5" fill="#FFFFFF"/>
+  <rect x="228" y="256" width="56" height="24" rx="6" fill="#FFFFFF"/>
+  <path d="M348 396L388 436L454 366" fill="none" stroke="#059669" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
